@@ -11,12 +11,11 @@ import Home from "./Home";
 import About from "./About";
 import Gallery from "./Gallery";
 import Contact from "./Contact";
-import AuthModal from "./AuthModal";
+import Login from "./Login";
 import {
   MENU_ITEMS,
   API_URL,
   CART_STORAGE_KEY,
-  USER_STORAGE_KEY,
   FALLBACK_IMG,
   spawnCartFireSparks,
   spawnFoodCardParticles,
@@ -39,21 +38,10 @@ function loadInitialCart() {
   }
 }
 
-function loadInitialUser() {
-  try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function App() {
   const location = useLocation();
 
   const [cart, setCart] = useState(loadInitialCart);
-  const [currentUser, setCurrentUser] = useState(loadInitialUser);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -91,12 +79,12 @@ export default function App() {
 
   // Lock background scroll when drawer or modal is open
   useEffect(() => {
-    const isOverlayOpen = cartOpen || authModalOpen || orderModal.open;
+    const isOverlayOpen = cartOpen || orderModal.open;
     document.body.style.overflow = isOverlayOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [cartOpen, authModalOpen, orderModal.open]);
+  }, [cartOpen, orderModal.open]);
 
   // Save cart to localStorage
   useEffect(() => {
@@ -107,15 +95,6 @@ export default function App() {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
   }, [cart]);
 
-  // Save logged-in user to localStorage
-  useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem(USER_STORAGE_KEY);
-    }
-  }, [currentUser]);
-
   // Update page title on route change
   useEffect(() => {
     const titles = {
@@ -123,6 +102,7 @@ export default function App() {
       "/about": "Cafe of Koushik — About Us",
       "/gallery": "Cafe of Koushik — Gallery",
       "/contact": "Cafe of Koushik — Contact Us",
+      "/login": "Cafe of Koushik — Login",
     };
     document.title = titles[location.pathname] || "Cafe of Koushik";
   }, [location.pathname]);
@@ -201,7 +181,6 @@ export default function App() {
       if (e.key === "Escape") {
         setCartOpen(false);
         setMobileNavOpen(false);
-        setAuthModalOpen(false);
         setOrderModal((prev) => ({ ...prev, open: false }));
       }
     };
@@ -358,7 +337,6 @@ export default function App() {
         body: JSON.stringify({
           items: orderItems,
           totalPrice,
-          user: currentUser,
         }),
       });
 
@@ -386,10 +364,6 @@ export default function App() {
       clearTimeout(slowOrderTimer);
       setIsPlacingOrder(false);
     }
-  };
-
-  const handleLogout = () => {
-    setCurrentUser(null);
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -447,31 +421,15 @@ export default function App() {
           </nav>
 
           <div className="header-right">
-            {currentUser ? (
-              <div className="header-user-pill">
-                <span className="header-user-name" title={currentUser.email}>
-                  Hi, {currentUser.username}
-                </span>
-                <button
-                  type="button"
-                  className="header-logout-btn"
-                  onClick={handleLogout}
-                >
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="header-auth-btn"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  setAuthModalOpen(true);
-                }}
-              >
-                Login
-              </button>
-            )}
+            <NavLink
+              to="/login"
+              className={({ isActive }) =>
+                isActive ? "header-auth-btn active" : "header-auth-btn"
+              }
+              onClick={() => setMobileNavOpen(false)}
+            >
+              Login
+            </NavLink>
 
             <button
               ref={headerCartBtnRef}
@@ -545,6 +503,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/login" element={<Login />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -776,13 +735,6 @@ export default function App() {
           </button>
         </div>
       </div>
-
-      {/* Login & Create Account Modal */}
-      <AuthModal
-        open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthSuccess={(user) => setCurrentUser(user)}
-      />
     </>
   );
 }

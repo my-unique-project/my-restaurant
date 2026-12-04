@@ -544,34 +544,39 @@ button:focus-visible {
 .marquee-banner {
   position: relative;
   width: 100%;
-  overflow: hidden;
   background: var(--green-mint);
   border: 1px solid #bfe3cc;
   border-radius: 999px;
-  padding: 16px 24px;
+  padding: 14px clamp(18px, 3vw, 32px);
   margin-bottom: 22px;
   box-shadow: 0 3px 10px rgba(21, 128, 61, 0.08);
 }
 
-.marquee-banner::before,
-.marquee-banner::after {
+.marquee-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.marquee-viewport::before,
+.marquee-viewport::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 34px;
+  width: 28px;
   z-index: 2;
   pointer-events: none;
 }
 
-.marquee-banner::before {
+.marquee-viewport::before {
   left: 0;
-  background: linear-gradient(to right, var(--green-mint) 55%, transparent 100%);
+  background: linear-gradient(to right, var(--green-mint) 35%, transparent 100%);
 }
 
-.marquee-banner::after {
+.marquee-viewport::after {
   right: 0;
-  background: linear-gradient(to left, var(--green-mint) 55%, transparent 100%);
+  background: linear-gradient(to left, var(--green-mint) 35%, transparent 100%);
 }
 
 .marquee-track {
@@ -1769,9 +1774,13 @@ button:focus-visible {
 }
 
 /* =========================================
-   Header Login Button, User Pill & Auth Modal
+   Header Login Button & Dedicated Responsive Login Page
    ========================================= */
 .header-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--surface-soft);
@@ -1783,6 +1792,7 @@ button:focus-visible {
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
+    color 0.2s ease,
     transform 0.18s var(--ease-spring);
 }
 
@@ -1794,71 +1804,43 @@ button:focus-visible {
   }
 }
 
-.header-user-pill {
-  display: inline-flex;
+.header-auth-btn.active {
+  background: var(--green-mint);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.login-section {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px 5px 12px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  border: 1.5px solid #bfe3cc;
+  min-height: calc(100dvh - 180px);
 }
 
-.header-user-name {
-  font-size: 0.84rem;
+.login-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.login-card {
+  width: min(460px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--green);
+  border-radius: var(--radius-lg);
+  padding: 34px 30px;
+  box-shadow: var(--shadow-md);
+}
+
+.login-brand-badge {
+  font-family: var(--font-logo);
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--green-dark);
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.header-logout-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: var(--danger);
-  font-size: 0.76rem;
-  font-weight: 700;
-  border: 1px solid rgba(220, 38, 38, 0.28);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-@media (hover: hover) {
-  .header-logout-btn:hover {
-    background: var(--danger);
-    color: #ffffff;
-  }
-}
-
-.auth-modal-card {
-  position: relative;
-  width: min(430px, 100%);
-  text-align: left;
-  padding: 64px 26px 28px;
-}
-
-.auth-close-btn {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--surface-soft);
-  color: var(--green-dark);
-  font-size: 1.25rem;
-  display: grid;
-  place-items: center;
-  transition: background-color 0.2s ease, transform 0.2s var(--ease-spring);
-}
-
-@media (hover: hover) {
-  .auth-close-btn:hover {
-    background: var(--green-mint);
-    transform: rotate(90deg);
-  }
+  text-align: center;
+  margin-bottom: 18px;
+  line-height: 1.1;
 }
 
 .auth-tabs {
@@ -1869,7 +1851,6 @@ button:focus-visible {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 4px;
-  margin-top: 0;
   margin-bottom: 18px;
 }
 
@@ -1889,7 +1870,7 @@ button:focus-visible {
 }
 
 .auth-heading {
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 800;
   color: var(--green-dark);
   margin-bottom: 4px;
@@ -1898,27 +1879,7 @@ button:focus-visible {
 .auth-subtext {
   font-size: 0.86rem;
   color: var(--text-muted);
-  margin-bottom: 16px;
-}
-
-.auth-alert {
-  font-size: 0.84rem;
-  font-weight: 600;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 14px;
-}
-
-.auth-alert--error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-.auth-alert--success {
-  background: var(--green-mint);
-  color: var(--green-dark);
-  border: 1px solid #86efac;
+  margin-bottom: 18px;
 }
 
 .auth-form .form-group {
@@ -1937,6 +1898,25 @@ button:focus-visible {
   font-weight: 700;
   font-size: 0.84rem;
   text-decoration: underline;
+}
+
+.login-footer-link {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.login-back-link {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.login-back-link:hover {
+  color: var(--green);
 }
 
 /* =========================================
@@ -2127,6 +2107,10 @@ button:focus-visible {
     gap: 16px;
   }
 
+  .marquee-banner {
+    padding: 12px 16px;
+  }
+
   .marquee-track {
     animation-duration: 18s;
   }
@@ -2146,18 +2130,23 @@ button:focus-visible {
     font-size: 0.8rem;
   }
 
-  .header-user-name {
-    max-width: 64px;
-    font-size: 0.76rem;
+  .login-section {
+    min-height: auto;
+    padding: 24px 0 48px;
   }
 
-  .header-logout-btn {
-    padding: 3px 8px;
-    font-size: 0.72rem;
+  .login-card {
+    padding: 24px 18px;
+    border-radius: var(--radius-md);
   }
 
-  .auth-modal-card {
-    padding: 60px 18px 24px;
+  .login-brand-badge {
+    font-size: 1.55rem;
+  }
+
+  .auth-tab {
+    font-size: 0.8rem;
+    padding: 8px 10px;
   }
 
   .brand {

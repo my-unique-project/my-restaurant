@@ -80,26 +80,28 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
             className="marquee-banner"
             aria-label="Welcome to Cafe of Koushik. Order Your Favourite Food. Free Delivery. On Time Delivery."
           >
-            <div className="marquee-track">
-              <div className="marquee-group">
-                <span className="marquee-item">
-                  Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                  &bull; Free Delivery &bull; On Time Delivery &bull;
-                </span>
-                <span className="marquee-item" aria-hidden="true">
-                  Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                  &bull; Free Delivery &bull; On Time Delivery &bull;
-                </span>
-              </div>
-              <div className="marquee-group" aria-hidden="true">
-                <span className="marquee-item">
-                  Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                  &bull; Free Delivery &bull; On Time Delivery &bull;
-                </span>
-                <span className="marquee-item">
-                  Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                  &bull; Free Delivery &bull; On Time Delivery &bull;
-                </span>
+            <div className="marquee-viewport">
+              <div className="marquee-track">
+                <div className="marquee-group">
+                  <span className="marquee-item">
+                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
+                    &bull; Free Delivery &bull; On Time Delivery &bull;
+                  </span>
+                  <span className="marquee-item" aria-hidden="true">
+                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
+                    &bull; Free Delivery &bull; On Time Delivery &bull;
+                  </span>
+                </div>
+                <div className="marquee-group" aria-hidden="true">
+                  <span className="marquee-item">
+                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
+                    &bull; Free Delivery &bull; On Time Delivery &bull;
+                  </span>
+                  <span className="marquee-item">
+                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
+                    &bull; Free Delivery &bull; On Time Delivery &bull;
+                  </span>
+                </div>
               </div>
             </div>
           </div>
