@@ -172,7 +172,7 @@ export default function App() {
     };
 
     const handleResize = () => {
-      if (window.innerWidth > 840) {
+      if (window.innerWidth > 900) {
         setMobileNavOpen(false);
       }
     };
