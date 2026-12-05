@@ -16,6 +16,7 @@ import {
   MENU_ITEMS,
   API_URL,
   CART_STORAGE_KEY,
+  USER_STORAGE_KEY,
   FALLBACK_IMG,
   spawnCartFireSparks,
   spawnFoodCardParticles,
@@ -38,10 +39,20 @@ function loadInitialCart() {
   }
 }
 
+function loadInitialUser() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+    return saved && saved.username ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const location = useLocation();
 
   const [cart, setCart] = useState(loadInitialCart);
+  const [user, setUser] = useState(loadInitialUser);
 
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -65,6 +76,20 @@ export default function App() {
   const igniteTimerRef = useRef(null);
   const removeTimersRef = useRef({});
   const clearTimerRef = useRef(null);
+
+  const handleAuthSuccess = (userData, token) => {
+    setUser(userData);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
+    if (token) {
+      localStorage.setItem("cafe_of_koushik_token_v1", token);
+    }
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem("cafe_of_koushik_token_v1");
+  };
 
   // Clean up animation timers on unmount
   useEffect(() => {
@@ -337,6 +362,7 @@ export default function App() {
         body: JSON.stringify({
           items: orderItems,
           totalPrice,
+          userId: user?.id,
         }),
       });
 
@@ -428,7 +454,7 @@ export default function App() {
               }
               onClick={() => setMobileNavOpen(false)}
             >
-              Login
+              {user ? user.username : "Login"}
             </NavLink>
 
             <button
@@ -503,7 +529,16 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/login" element={<Login />} />
+          <Route
+            path="/login"
+            element={
+              <Login
+                user={user}
+                onAuthSuccess={handleAuthSuccess}
+                onLogout={handleLogout}
+              />
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
