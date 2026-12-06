@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-<<<<<<< HEAD
 import { ContactFormSection } from "./Contact";
-=======
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 import {
   MENU_ITEMS,
   FALLBACK_IMG,
@@ -81,7 +78,6 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
       <div className="container">
         <div className="page-head reveal">
           <div
-<<<<<<< HEAD
             className="announcement-pill"
             aria-label="On Time Delivery. Welcome to Cafe of Koushik. Order Your Favourite Food."
           >
@@ -106,56 +102,29 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
               •
             </span>
 
-=======
-            className="marquee-banner"
-            aria-label="Welcome to Cafe of Koushik. Order Your Favourite Food. Free Delivery. On Time Delivery."
-          >
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
             <div className="marquee-viewport">
               <div className="marquee-track">
                 <div className="marquee-group">
                   <span className="marquee-item">
-<<<<<<< HEAD
                     🌿 Welcome to Cafe of Koushik 🌿 Order Your Favourite Food
                   </span>
                   <span className="marquee-item" aria-hidden="true">
                     🌿 Welcome to Cafe of Koushik 🌿 Order Your Favourite Food
-=======
-                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                    &bull; Free Delivery &bull; On Time Delivery &bull;
-                  </span>
-                  <span className="marquee-item" aria-hidden="true">
-                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                    &bull; Free Delivery &bull; On Time Delivery &bull;
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                   </span>
                 </div>
                 <div className="marquee-group" aria-hidden="true">
                   <span className="marquee-item">
-<<<<<<< HEAD
                     🌿 Welcome to Cafe of Koushik 🌿 Order Your Favourite Food
                   </span>
                   <span className="marquee-item">
                     🌿 Welcome to Cafe of Koushik 🌿 Order Your Favourite Food
-=======
-                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                    &bull; Free Delivery &bull; On Time Delivery &bull;
-                  </span>
-                  <span className="marquee-item">
-                    Welcome to Cafe of Koushik &bull; Order Your Favourite Food
-                    &bull; Free Delivery &bull; On Time Delivery &bull;
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-<<<<<<< HEAD
           <h1 className="section-title menu-title-green">Our Menu</h1>
-=======
-          <h1 className="section-title">Our Menu</h1>
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
           <p className="section-subtitle">
             Freshly prepared dishes crafted to order with honest ingredients.
           </p>
@@ -231,7 +200,6 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
             );
           })}
         </div>
-<<<<<<< HEAD
 
         <div className="home-contact-wrap">
           <ContactFormSection
@@ -240,8 +208,6 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
             subtitle="Have a question, custom order, or feedback? Drop us a quick note below."
           />
         </div>
-=======
->>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
       </div>
     </section>
   );
