@@ -1,0 +1,20 @@
+{
+  "name": "Cafe of Koushik",
+  "short_name": "Cafe Koushik",
+  "description": "Freshly prepared dishes crafted to order with honest ingredients.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fbf9f4",
+  "theme_color": "#15803d",
+  "categories": ["food", "shopping"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
