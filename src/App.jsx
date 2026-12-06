@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from "react";
+<<<<<<< HEAD
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+=======
+import {
+  Routes,
+  Route,
+  Link,
+  NavLink,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 import Home from "./Home";
 import About from "./About";
 import Gallery from "./Gallery";
 import Contact from "./Contact";
 import Login from "./Login";
 import {
+<<<<<<< HEAD
   ParticleTransitionProvider,
   ParticleLink,
   ParticleNavLink,
@@ -20,10 +32,18 @@ import {
   fetchAccountSession,
   fetchUserAccountCart,
   saveUserAccountCart,
+=======
+  MENU_ITEMS,
+  API_URL,
+  CART_STORAGE_KEY,
+  USER_STORAGE_KEY,
+  FALLBACK_IMG,
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   spawnCartFireSparks,
   spawnFoodCardParticles,
 } from "./script";
 
+<<<<<<< HEAD
 function AppShell() {
   const location = useLocation();
   const { navigateWithParticles, stagePhase } = useParticleTransition();
@@ -34,6 +54,39 @@ function AppShell() {
   const [cart, setCart] = useState({});
   const [authNotice, setAuthNotice] = useState("");
   const [pendingItemId, setPendingItemId] = useState(null);
+=======
+function loadInitialCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    const nextCart = {};
+    saved.forEach(({ id, qty }) => {
+      const exists = MENU_ITEMS.some((food) => food.id === id);
+      if (exists && qty > 0) {
+        nextCart[id] = qty;
+      }
+    });
+    return nextCart;
+  } catch (err) {
+    console.warn("Could not read saved cart:", err);
+    return {};
+  }
+}
+
+function loadInitialUser() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+    return saved && saved.username ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const location = useLocation();
+
+  const [cart, setCart] = useState(loadInitialCart);
+  const [user, setUser] = useState(loadInitialUser);
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -57,6 +110,7 @@ function AppShell() {
   const igniteTimerRef = useRef(null);
   const removeTimersRef = useRef({});
   const clearTimerRef = useRef(null);
+<<<<<<< HEAD
   const userRef = useRef(null);
   const tokenRef = useRef(null);
 
@@ -125,6 +179,21 @@ function AppShell() {
     setIsClearingCart(false);
     setCartOpen(false);
     setPendingItemId(null);
+=======
+
+  const handleAuthSuccess = (userData, token) => {
+    setUser(userData);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
+    if (token) {
+      localStorage.setItem("cafe_of_koushik_token_v1", token);
+    }
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem("cafe_of_koushik_token_v1");
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   };
 
   // Clean up animation timers on unmount
@@ -147,6 +216,18 @@ function AppShell() {
     };
   }, [cartOpen, orderModal.open]);
 
+<<<<<<< HEAD
+=======
+  // Save cart to localStorage
+  useEffect(() => {
+    const payload = Object.entries(cart).map(([id, qty]) => ({
+      id: Number(id),
+      qty,
+    }));
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
+  }, [cart]);
+
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   // Update page title on route change
   useEffect(() => {
     const titles = {
@@ -248,7 +329,11 @@ function AppShell() {
     };
   }, [mobileNavOpen]);
 
+<<<<<<< HEAD
   // Cart item list & live totals
+=======
+  // Cart item list & live totals (reflecting exits immediately)
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   const cartEntries = Object.entries(cart)
     .map(([id, qty]) => {
       const item = MENU_ITEMS.find((food) => food.id === Number(id));
@@ -290,6 +375,7 @@ function AppShell() {
     spawnCartFireSparks(btn);
   };
 
+<<<<<<< HEAD
   // Block adding to cart unless logged in — redirect to Login page
   const requireLoginForCart = (itemId = null) => {
     setPendingItemId(itemId);
@@ -305,27 +391,37 @@ function AppShell() {
       return;
     }
 
+=======
+  const addItemToCart = (id) => {
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     if (removeTimersRef.current[id]) {
       clearTimeout(removeTimersRef.current[id]);
       delete removeTimersRef.current[id];
       setRemovingIds((prev) => prev.filter((itemId) => itemId !== id));
     }
 
+<<<<<<< HEAD
     setCart((prev) => {
       const next = { ...prev, [id]: (prev[id] || 0) + 1 };
       persistCartToAccount(next);
       return next;
     });
+=======
+    setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     pulseCartBadge();
     triggerCartFire();
   };
 
   const updateItemQty = (id, delta, withFire = false) => {
+<<<<<<< HEAD
     if (!user) {
       requireLoginForCart(delta > 0 ? id : null);
       return;
     }
 
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     setCart((prev) => {
       const current = prev[id] || 0;
       const nextQty = current + delta;
@@ -335,7 +431,10 @@ function AppShell() {
       } else {
         updated[id] = nextQty;
       }
+<<<<<<< HEAD
       persistCartToAccount(updated);
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
       return updated;
     });
     pulseCartBadge();
@@ -345,7 +444,11 @@ function AppShell() {
   };
 
   const removeItemWithAnimation = (id) => {
+<<<<<<< HEAD
     if (!user || isClearingCart || removingIds.includes(id)) return;
+=======
+    if (isClearingCart || removingIds.includes(id)) return;
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
     setRemovingIds((prev) => [...prev, id]);
 
@@ -353,7 +456,10 @@ function AppShell() {
       setCart((prev) => {
         const updated = { ...prev };
         delete updated[id];
+<<<<<<< HEAD
         persistCartToAccount(updated);
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
         return updated;
       });
       setRemovingIds((prev) => prev.filter((itemId) => itemId !== id));
@@ -362,7 +468,11 @@ function AppShell() {
   };
 
   const handleDrawerQtyChange = (id, delta) => {
+<<<<<<< HEAD
     if (!user || isClearingCart || removingIds.includes(id)) return;
+=======
+    if (isClearingCart || removingIds.includes(id)) return;
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
     const currentQty = cart[id] || 0;
     if (delta < 0 && currentQty <= 1) {
@@ -373,7 +483,11 @@ function AppShell() {
   };
 
   const clearCartWithAnimation = () => {
+<<<<<<< HEAD
     if (!user || cartEntries.length === 0 || isClearingCart) return;
+=======
+    if (cartEntries.length === 0 || isClearingCart) return;
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
     Object.values(removeTimersRef.current).forEach((timerId) =>
       clearTimeout(timerId)
@@ -385,18 +499,24 @@ function AppShell() {
     const totalAnimTime = Math.min(340 + (cartEntries.length - 1) * 55, 620);
     clearTimerRef.current = setTimeout(() => {
       setCart({});
+<<<<<<< HEAD
       persistCartToAccount({});
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
       setRemovingIds([]);
       setIsClearingCart(false);
     }, totalAnimTime);
   };
 
   const placeOrder = async () => {
+<<<<<<< HEAD
     if (!user) {
       requireLoginForCart();
       return;
     }
 
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     if (activeEntries.length === 0 || isPlacingOrder) return;
 
     const orderItems = activeEntries.map(({ item, qty }) => ({
@@ -410,6 +530,7 @@ function AppShell() {
     setOrderBtnLabel("Placing Order...");
 
     const slowOrderTimer = setTimeout(() => {
+<<<<<<< HEAD
       setOrderBtnLabel("It will take some time...");
     }, 3000);
 
@@ -427,6 +548,19 @@ function AppShell() {
           items: orderItems,
           totalPrice,
           userId: user?.id || user?._id,
+=======
+      setOrderBtnLabel("It Will Take Some Time");
+    }, 3000);
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: orderItems,
+          totalPrice,
+          userId: user?.id,
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
         }),
       });
 
@@ -445,7 +579,10 @@ function AppShell() {
         } · Total ₹${totalPrice}. Your meal is being prepared.`,
       });
       setCart({});
+<<<<<<< HEAD
       persistCartToAccount({});
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
       setRemovingIds([]);
       setIsClearingCart(false);
     } catch (error) {
@@ -460,6 +597,7 @@ function AppShell() {
   const navLinkClass = ({ isActive }) =>
     isActive ? "nav-link active" : "nav-link";
 
+<<<<<<< HEAD
   const mainStageClass =
     stagePhase === "dispersing"
       ? "page-transition-stage is-dispersing"
@@ -467,6 +605,8 @@ function AppShell() {
       ? "page-transition-stage is-reassembling"
       : "page-transition-stage";
 
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   return (
     <>
       <header
@@ -475,6 +615,7 @@ function AppShell() {
       >
         <div className="container header-inner">
           <div className="header-left">
+<<<<<<< HEAD
             <ParticleLink
               to="/"
               className="brand"
@@ -527,6 +668,12 @@ function AppShell() {
                 🌿
               </span>
             </ParticleLink>
+=======
+            <Link to="/" className="brand">
+              <span className="brand-dot" aria-hidden="true"></span>
+              <span className="brand-text">Cafe of Koushik</span>
+            </Link>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
           </div>
 
           <nav
@@ -535,43 +682,71 @@ function AppShell() {
             id="mainNav"
             aria-label="Main Navigation"
           >
+<<<<<<< HEAD
             <ParticleNavLink
+=======
+            <NavLink
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               to="/"
               end
               className={navLinkClass}
               onClick={() => setMobileNavOpen(false)}
             >
               Home
+<<<<<<< HEAD
             </ParticleNavLink>
             <ParticleNavLink
+=======
+            </NavLink>
+            <NavLink
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               to="/about"
               className={navLinkClass}
               onClick={() => setMobileNavOpen(false)}
             >
               About Us
+<<<<<<< HEAD
             </ParticleNavLink>
             <ParticleNavLink
+=======
+            </NavLink>
+            <NavLink
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               to="/gallery"
               className={navLinkClass}
               onClick={() => setMobileNavOpen(false)}
             >
               Gallery
+<<<<<<< HEAD
             </ParticleNavLink>
             <ParticleNavLink
+=======
+            </NavLink>
+            <NavLink
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               to="/contact"
               className={navLinkClass}
               onClick={() => setMobileNavOpen(false)}
             >
               Contact Us
+<<<<<<< HEAD
             </ParticleNavLink>
           </nav>
 
           <div className="header-right">
             <ParticleNavLink
+=======
+            </NavLink>
+          </nav>
+
+          <div className="header-right">
+            <NavLink
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               to="/login"
               className={({ isActive }) =>
                 isActive ? "header-auth-btn active" : "header-auth-btn"
               }
+<<<<<<< HEAD
               onClick={() => {
                 setAuthNotice("");
                 setMobileNavOpen(false);
@@ -594,12 +769,19 @@ function AppShell() {
                 {user ? user.username : "Login"}
               </span>
             </ParticleNavLink>
+=======
+              onClick={() => setMobileNavOpen(false)}
+            >
+              {user ? user.username : "Login"}
+            </NavLink>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
             <button
               ref={headerCartBtnRef}
               type="button"
               className="header-cart-btn"
               id="headerCartBtn"
+<<<<<<< HEAD
               aria-label={`Open shopping cart (${totalQty} items)`}
               onClick={() => {
                 setMobileNavOpen(false);
@@ -607,6 +789,11 @@ function AppShell() {
                   requireLoginForCart();
                   return;
                 }
+=======
+              aria-label="Open shopping cart"
+              onClick={() => {
+                setMobileNavOpen(false);
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                 setCartOpen(true);
               }}
             >
@@ -622,6 +809,10 @@ function AppShell() {
                 <circle cx="18" cy="20" r="1.5"></circle>
                 <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"></path>
               </svg>
+<<<<<<< HEAD
+=======
+              <span className="cart-btn-label">Cart</span>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               <span
                 className="cart-badge"
                 id="headerCartCount"
@@ -629,6 +820,12 @@ function AppShell() {
               >
                 {totalQty}
               </span>
+<<<<<<< HEAD
+=======
+              <span className="cart-btn-total" id="headerCartTotal">
+                ₹{totalPrice}
+              </span>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
             </button>
 
             <button
@@ -652,7 +849,11 @@ function AppShell() {
         </div>
       </header>
 
+<<<<<<< HEAD
       <main className={mainStageClass}>
+=======
+      <main>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
         <Routes>
           <Route
             path="/"
@@ -672,8 +873,11 @@ function AppShell() {
             element={
               <Login
                 user={user}
+<<<<<<< HEAD
                 authNotice={authNotice}
                 onClearNotice={() => setAuthNotice("")}
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                 onAuthSuccess={handleAuthSuccess}
                 onLogout={handleLogout}
               />
@@ -685,12 +889,21 @@ function AppShell() {
 
       <footer className="site-footer">
         <div className="container footer-inner">
+<<<<<<< HEAD
           <div className="footer-brand">Cafe of Koushik 🌿</div>
           <div className="footer-links">
             <ParticleLink to="/">Home</ParticleLink>
             <ParticleLink to="/about">About Us</ParticleLink>
             <ParticleLink to="/gallery">Gallery</ParticleLink>
             <ParticleLink to="/contact">Contact Us</ParticleLink>
+=======
+          <div className="footer-brand">Cafe of Koushik</div>
+          <div className="footer-links">
+            <Link to="/">Home</Link>
+            <Link to="/about">About Us</Link>
+            <Link to="/gallery">Gallery</Link>
+            <Link to="/contact">Contact Us</Link>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
           </div>
           <div className="footer-meta">
             <p className="footer-copy">
@@ -749,9 +962,15 @@ function AppShell() {
             {cartEntries.length === 0 ? (
               <li className="cart-empty cart-empty-enter">
                 <p>Your cart is empty.</p>
+<<<<<<< HEAD
                 <ParticleLink to="/" onClick={() => setCartOpen(false)}>
                   Browse Menu &rarr;
                 </ParticleLink>
+=======
+                <Link to="/" onClick={() => setCartOpen(false)}>
+                  Browse Menu &rarr;
+                </Link>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               </li>
             ) : (
               cartEntries.map(({ item, qty }, index) => {
@@ -912,6 +1131,7 @@ function AppShell() {
       </div>
     </>
   );
+<<<<<<< HEAD
 }
 
 export default function App() {
@@ -920,4 +1140,6 @@ export default function App() {
       <AppShell />
     </ParticleTransitionProvider>
   );
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+<<<<<<< HEAD
 import { AUTH_LOGIN_URL, AUTH_REGISTER_URL } from "./script";
 import {
   ParticleLink,
@@ -37,6 +38,13 @@ export default function Login({
   onLogout,
 }) {
   const { navigateWithParticles } = useParticleTransition();
+=======
+import { Link, useNavigate } from "react-router-dom";
+import { AUTH_LOGIN_URL, AUTH_REGISTER_URL } from "./script";
+
+export default function Login({ user, onAuthSuccess, onLogout }) {
+  const navigate = useNavigate();
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
 
   const [mode, setMode] = useState("login"); // "login" | "register"
   const [username, setUsername] = useState("");
@@ -49,11 +57,14 @@ export default function Login({
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
+<<<<<<< HEAD
   const handleCloseToHome = () => {
     if (onClearNotice) onClearNotice();
     navigateWithParticles("/");
   };
 
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setError("");
@@ -71,14 +82,21 @@ export default function Login({
     setLoadingLabel("Creating Account...");
 
     const slowTimer = setTimeout(() => {
+<<<<<<< HEAD
       setLoadingLabel("It will take some time...");
+=======
+      setLoadingLabel("Server is waking up...");
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     }, 3000);
 
     try {
       const response = await fetch(AUTH_REGISTER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+<<<<<<< HEAD
         credentials: "include",
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
         body: JSON.stringify({
           username: username.trim(),
           email: email.trim(),
@@ -121,14 +139,21 @@ export default function Login({
     setLoadingLabel("Logging In...");
 
     const slowTimer = setTimeout(() => {
+<<<<<<< HEAD
       setLoadingLabel("It will take some time...");
+=======
+      setLoadingLabel("Server is waking up...");
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     }, 3000);
 
     try {
       const response = await fetch(AUTH_LOGIN_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+<<<<<<< HEAD
         credentials: "include",
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
         body: JSON.stringify({
           identifier: identifier.trim(),
           password,
@@ -142,10 +167,17 @@ export default function Login({
         return;
       }
 
+<<<<<<< HEAD
       await onAuthSuccess(data.user, data.token);
       setIdentifier("");
       setPassword("");
       navigateWithParticles("/");
+=======
+      onAuthSuccess(data.user, data.token);
+      setIdentifier("");
+      setPassword("");
+      navigate("/");
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
     } catch (err) {
       console.error("Login failed:", err);
       setError("Could not connect to the server. Please try again.");
@@ -161,7 +193,10 @@ export default function Login({
         <div className="container">
           <div className="login-wrapper">
             <div className="login-card reveal">
+<<<<<<< HEAD
               <CloseCrossButton onClick={handleCloseToHome} />
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
               <div className="login-brand-badge">Cafe of Koushik</div>
               <h1 className="auth-heading">Welcome, {user.username}!</h1>
               <p className="auth-subtext">
@@ -169,13 +204,21 @@ export default function Login({
               </p>
 
               <div className="auth-logged-actions">
+<<<<<<< HEAD
                 <ParticleLink
+=======
+                <Link
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                   to="/"
                   className="btn-primary"
                   style={{ textDecoration: "none" }}
                 >
                   Browse Menu
+<<<<<<< HEAD
                 </ParticleLink>
+=======
+                </Link>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
                 <button
                   type="button"
                   className="btn-logout-full"
@@ -196,7 +239,10 @@ export default function Login({
       <div className="container">
         <div className="login-wrapper">
           <div className="login-card reveal">
+<<<<<<< HEAD
             <CloseCrossButton onClick={handleCloseToHome} />
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
             <div className="login-brand-badge">Cafe of Koushik</div>
 
             <div
@@ -233,12 +279,15 @@ export default function Login({
                 : "Fill in your details to register."}
             </p>
 
+<<<<<<< HEAD
             {authNotice && !error && !successMsg && (
               <div className="auth-alert auth-alert--info" role="status">
                 {authNotice}
               </div>
             )}
 
+=======
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
             {error && (
               <div className="auth-alert auth-alert--error" role="alert">
                 {error}
@@ -370,6 +419,15 @@ export default function Login({
                 </p>
               </form>
             )}
+<<<<<<< HEAD
+=======
+
+            <div className="login-footer-link">
+              <Link to="/" className="login-back-link">
+                &larr; Back to Menu
+              </Link>
+            </div>
+>>>>>>> 922f6679ddf0084d1bd76383a0bdfc7282ee9e1f
           </div>
         </div>
       </div>
