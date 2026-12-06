@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ContactFormSection } from "./Contact";
 import {
   MENU_ITEMS,
   FALLBACK_IMG,
@@ -199,14 +198,6 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
               </article>
             );
           })}
-        </div>
-
-        <div className="home-contact-wrap">
-          <ContactFormSection
-            idPrefix="homeContact"
-            title="Contact Us"
-            subtitle="Have a question, custom order, or feedback? Drop us a quick note below."
-          />
         </div>
       </div>
     </section>
