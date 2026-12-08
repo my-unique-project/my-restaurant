@@ -30,10 +30,14 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
             <span className="section-eyebrow">Your Account</span>
             <h1 className="section-title menu-title-green">Order History</h1>
             <p className="section-subtitle">
-              Please log in to see how many orders you have done at Cafe Gemini.
+              Please log in to view your Cafe Gemini orders.
             </p>
             <div className="orders-empty-actions">
-              <ParticleLink to="/login" className="btn-primary orders-cta-btn" style={{ textDecoration: "none" }}>
+              <ParticleLink
+                to="/login"
+                className="btn-primary orders-cta-btn"
+                style={{ textDecoration: "none" }}
+              >
                 Login to View Orders
               </ParticleLink>
             </div>
@@ -44,44 +48,24 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
   }
 
   const totalOrders = orders.length;
-  const totalItems = orders.reduce(
-    (sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.qty || 0), 0),
-    0
-  );
-  const totalSpent = orders.reduce((sum, o) => sum + Number(o.totalPrice || 0), 0);
 
   return (
     <section className="section orders-section">
       <div className="container">
-        <div className="orders-page-head reveal is-visible">
-          <div>
-            <span className="section-eyebrow">Your Orders</span>
-            <h1 className="section-title menu-title-green">Order History</h1>
-            <p className="section-subtitle">
-              Signed in as <strong>{user.username}</strong> — track all your Cafe Gemini orders.
-            </p>
-          </div>
-          <button type="button" className="orders-refresh-btn" onClick={onRefresh} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh"}
-          </button>
+        <div className="page-head reveal is-visible">
+          <span className="section-eyebrow">Your Orders</span>
+          <h1 className="section-title menu-title-green">Order History</h1>
+          <p className="section-subtitle">
+            Signed in as <strong>{user.username}</strong> — track all your Cafe
+            Gemini orders.
+          </p>
         </div>
 
-        <div className="orders-stats-grid reveal is-visible">
-          <div className="order-stat-card">
-            <span className="order-stat-label">Total Orders Done</span>
-            <strong className="order-stat-value">{totalOrders}</strong>
+        {error && (
+          <div className="auth-alert auth-alert--error" role="alert">
+            {error}
           </div>
-          <div className="order-stat-card">
-            <span className="order-stat-label">Total Dishes Ordered</span>
-            <strong className="order-stat-value">{totalItems}</strong>
-          </div>
-          <div className="order-stat-card">
-            <span className="order-stat-label">Total Spent</span>
-            <strong className="order-stat-value">₹{totalSpent}</strong>
-          </div>
-        </div>
-
-        {error && <div className="auth-alert auth-alert--error" role="alert">{error}</div>}
+        )}
 
         {loading && orders.length === 0 ? (
           <div className="orders-empty-card">
@@ -94,7 +78,11 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
               You haven&apos;t ordered yet. Order now and enjoy Free Delivery ₹0!
             </p>
             <div className="orders-empty-actions">
-              <ParticleLink to="/" className="btn-primary orders-cta-btn" style={{ textDecoration: "none" }}>
+              <ParticleLink
+                to="/"
+                className="btn-primary orders-cta-btn"
+                style={{ textDecoration: "none" }}
+              >
                 Browse Menu
               </ParticleLink>
             </div>
@@ -102,20 +90,28 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
         ) : (
           <div className="orders-list">
             {orders.map((order, idx) => (
-              <article key={order.id || order.orderId || idx} className="order-history-card reveal is-visible">
+              <article
+                key={order.id || order.orderId || idx}
+                className="order-history-card reveal is-visible"
+              >
                 <div className="order-card-top">
                   <div>
                     <div className="order-card-id">
                       Order #{totalOrders - idx} · {order.orderId}
                     </div>
-                    <div className="order-card-date">{formatOrderDate(order.createdAt)}</div>
+                    <div className="order-card-date">
+                      {formatOrderDate(order.createdAt)}
+                    </div>
                   </div>
                   <span className="order-status-pill">Confirmed</span>
                 </div>
 
                 <ul className="order-card-items">
                   {(order.items || []).map((it, i) => (
-                    <li key={`${order.orderId}-${it.id || i}`} className="order-card-item-row">
+                    <li
+                      key={`${order.orderId}-${it.id || i}`}
+                      className="order-card-item-row"
+                    >
                       <span className="order-item-name">
                         {it.name} <strong>&times; {it.qty}</strong>
                       </span>

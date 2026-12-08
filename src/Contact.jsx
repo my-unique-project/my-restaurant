@@ -124,7 +124,7 @@ export default function Contact() {
           </div>
           <div className="info-card reveal" style={{ "--delay": "160ms" }}>
             <h3>Phone &amp; Email</h3>
-            <p>+91 98300 12345 · hello@cafeofkoushik.in</p>
+            <p>+91 98300 12345 · hello@cafegemini.in</p>
           </div>
         </div>
 

@@ -308,8 +308,6 @@ function AppShell() {
     });
     pulseCartBadge();
     triggerCartFire();
-    // Add চাপার সাথে সাথেই পুরো কার্ট ড্রয়ার খুলতে চাইলে নিচের লাইনের // মুছে দিন:
-    // setCartOpen(true);
   };
 
   const updateItemQty = (id, delta, withFire = false) => {
@@ -549,8 +547,6 @@ function AppShell() {
           <div className="footer-links">
             <ParticleLink to="/">Home</ParticleLink>
             <ParticleLink to="/about">About Us</ParticleLink>
-            <ParticleLink to="/gallery">Gallery</ParticleLink>
-            <ParticleLink to="/orders">Order History</ParticleLink>
             <ParticleLink to="/contact">Contact Us</ParticleLink>
           </div>
           <div className="footer-meta">

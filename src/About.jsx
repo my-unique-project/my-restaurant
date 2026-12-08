@@ -4,12 +4,11 @@ export default function About() {
       <div className="container">
         <div className="about-hero reveal">
           <span className="section-eyebrow">Our Story</span>
-          <h1 className="section-title">About Us</h1>
+          <h1 className="section-title menu-title-green">About Us</h1>
           <p className="about-text">
-            Cafe of Koushik crafts fresh, balanced dishes prepared to order
-            using seasonal produce, slow-simmered spices, and honest
-            ingredients. Simple menu, warm plates, delivered straight to your
-            table.
+            Cafe Gemini crafts fresh, balanced dishes prepared to order using
+            seasonal produce, slow-simmered spices, and honest ingredients.
+            Simple menu, warm plates, delivered straight to your table.
           </p>
         </div>
 
