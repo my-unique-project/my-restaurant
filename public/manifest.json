@@ -1,6 +1,6 @@
 {
-  "name": "Cafe of Koushik",
-  "short_name": "Cafe Koushik",
+  "name": "Cafe Gemini",
+  "short_name": "Cafe Gemini",
   "description": "Freshly prepared dishes crafted to order with honest ingredients.",
   "start_url": "./",
   "scope": "./",
@@ -10,11 +10,6 @@
   "theme_color": "#15803d",
   "categories": ["food", "shopping"],
   "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

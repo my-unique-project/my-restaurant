@@ -38,7 +38,7 @@ export default function Login({
 }) {
   const { navigateWithParticles } = useParticleTransition();
 
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -162,7 +162,7 @@ export default function Login({
           <div className="login-wrapper">
             <div className="login-card reveal">
               <CloseCrossButton onClick={handleCloseToHome} />
-              <div className="login-brand-badge">Cafe of Koushik</div>
+              <div className="login-brand-badge">Cafe Gemini</div>
               <h1 className="auth-heading">Welcome, {user.username}!</h1>
               <p className="auth-subtext">
                 You are signed in as <strong>{user.email}</strong>.
@@ -170,8 +170,15 @@ export default function Login({
 
               <div className="auth-logged-actions">
                 <ParticleLink
-                  to="/"
+                  to="/orders"
                   className="btn-primary"
+                  style={{ textDecoration: "none" }}
+                >
+                  View Order History
+                </ParticleLink>
+                <ParticleLink
+                  to="/"
+                  className="btn-secondary-full"
                   style={{ textDecoration: "none" }}
                 >
                   Browse Menu
@@ -197,7 +204,7 @@ export default function Login({
         <div className="login-wrapper">
           <div className="login-card reveal">
             <CloseCrossButton onClick={handleCloseToHome} />
-            <div className="login-brand-badge">Cafe of Koushik</div>
+            <div className="login-brand-badge">Cafe Gemini</div>
 
             <div
               className="auth-tabs"

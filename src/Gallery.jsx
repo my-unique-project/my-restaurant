@@ -1,11 +1,4 @@
-import {
-  MENU_ITEMS,
-  FALLBACK_IMG,
-  AMBIENT_PARTICLES,
-  onFoodCardPointerMove,
-  onFoodCardPointerLeave,
-  onFoodCardPointerDown,
-} from "./script";
+import { MENU_ITEMS, FALLBACK_IMG } from "./script";
 
 export default function Gallery() {
   return (
@@ -13,29 +6,24 @@ export default function Gallery() {
       <div className="container">
         <div className="page-head reveal">
           <span className="section-eyebrow">Visual Taste</span>
-          <h1 className="section-title">Gallery</h1>
+          <h1 className="section-title menu-title-green">Gallery</h1>
           <p className="section-subtitle">
-            A closer look at our favorite plates straight from the kitchen.
+            A closer look at our favorite plates straight from the Cafe Gemini kitchen.
           </p>
         </div>
+
         <div className="gallery-grid" id="galleryGrid">
           {MENU_ITEMS.map((item, i) => (
-            <div
+            <article
               key={item.id}
-              className="gallery-tile interactive-food-card reveal"
-              style={{
-                "--delay": `${i * 55}ms`,
-                "--card-idx": i,
-              }}
-              onPointerMove={onFoodCardPointerMove}
-              onPointerLeave={onFoodCardPointerLeave}
-              onPointerDown={onFoodCardPointerDown}
+              className="gallery-tile reveal"
+              style={{ "--delay": `${i * 55}ms` }}
             >
-              <div className="food-media-wrap">
+              <div className="gallery-media-wrap">
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="food-image"
+                  className="gallery-image"
                   loading="lazy"
                   decoding="async"
                   onError={(e) => {
@@ -44,31 +32,11 @@ export default function Gallery() {
                 />
               </div>
 
-              <div className="food-sheen" aria-hidden="true" />
-              <div className="food-spotlight" aria-hidden="true" />
-              <div className="food-glow-ring" aria-hidden="true" />
-
-              <div className="food-particles" aria-hidden="true">
-                {AMBIENT_PARTICLES.map((p, pIdx) => (
-                  <span
-                    key={pIdx}
-                    className={`food-particle food-particle--${p.kind}`}
-                    style={{
-                      left: p.left,
-                      width: `${p.size}px`,
-                      height: `${p.size}px`,
-                      "--ap-dur": p.dur,
-                      "--ap-delay": p.delay,
-                      "--ap-drift": p.drift,
-                      "--ap-rise": p.rise,
-                      "--ap-opacity": p.opacity,
-                    }}
-                  />
-                ))}
+              <div className="gallery-caption">
+                <h2 className="gallery-food-name">{item.name}</h2>
+                <span className="gallery-food-price">₹{item.price}</span>
               </div>
-
-              <div className="gallery-caption">{item.name}</div>
-            </div>
+            </article>
           ))}
         </div>
       </div>

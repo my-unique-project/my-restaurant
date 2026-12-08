@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Home from "./Home";
 import About from "./About";
 import Gallery from "./Gallery";
 import Contact from "./Contact";
 import Login from "./Login";
+import OrderHistory from "./OrderHistory";
 import {
   ParticleTransitionProvider,
   ParticleLink,
@@ -20,39 +21,51 @@ import {
   fetchAccountSession,
   fetchUserAccountCart,
   saveUserAccountCart,
+  fetchUserOrders,
   spawnCartFireSparks,
-  spawnFoodCardParticles,
 } from "./script";
+
+function getInitialTheme() {
+  try {
+    const saved =
+      localStorage.getItem("cafe-gemini-theme") ||
+      localStorage.getItem("cafe-koushik-theme");
+    if (saved === "dark" || saved === "light") return saved;
+    if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark";
+  } catch {}
+  return "light";
+}
 
 function AppShell() {
   const location = useLocation();
-  const { navigateWithParticles, stagePhase } = useParticleTransition();
+  const { navigateWithParticles, transitionKey, isEntering } = useParticleTransition();
 
+  const [theme, setTheme] = useState(getInitialTheme);
   const [user, setUser] = useState(null);
   const [authToken, setAuthToken] = useState(null);
   const [cart, setCart] = useState({});
   const [authNotice, setAuthNotice] = useState("");
   const [pendingItemId, setPendingItemId] = useState(null);
 
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-
   const [removingIds, setRemovingIds] = useState([]);
   const [isClearingCart, setIsClearingCart] = useState(false);
-
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderBtnLabel, setOrderBtnLabel] = useState("Placing Order...");
-  const [orderModal, setOrderModal] = useState({
-    open: false,
-    orderId: "",
-    summary: "",
-  });
+  const [orderModal, setOrderModal] = useState({ open: false, orderId: "", summary: "" });
 
   const navRef = useRef(null);
   const menuToggleRef = useRef(null);
   const headerCartBtnRef = useRef(null);
   const headerCartCountRef = useRef(null);
+  const mobileCartBtnRef = useRef(null);
+  const mobileCartCountRef = useRef(null);
   const igniteTimerRef = useRef(null);
   const removeTimersRef = useRef({});
   const clearTimerRef = useRef(null);
@@ -60,22 +73,45 @@ function AppShell() {
   const tokenRef = useRef(null);
 
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try { localStorage.setItem("cafe-gemini-theme", theme); } catch {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0d1a14" : "#15803d");
+  }, [theme]);
+
+  useEffect(() => {
     userRef.current = user;
     tokenRef.current = authToken;
   }, [user, authToken]);
+
+  const loadOrderHistory = useCallback(async (overrideToken) => {
+    const activeToken = overrideToken ?? tokenRef.current;
+    if (!userRef.current && !overrideToken) return;
+    setOrdersLoading(true);
+    setOrdersError("");
+    try {
+      const data = await fetchUserOrders(activeToken);
+      setOrders(data.orders || []);
+    } catch {
+      setOrdersError("Could not load order history right now. Please try again.");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     fetchAccountSession().then((session) => {
       if (cancelled || !session) return;
+      userRef.current = session.user;
+      tokenRef.current = session.token;
       setUser(session.user);
       setAuthToken(session.token);
       setCart(session.cart || {});
+      loadOrderHistory(session.token);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    return () => { cancelled = true; };
+  }, [loadOrderHistory]);
 
   const persistCartToAccount = (nextCart, overrideUser, overrideToken) => {
     const activeUser = overrideUser ?? userRef.current;
@@ -86,14 +122,14 @@ function AppShell() {
 
   const handleAuthSuccess = async (userData, token) => {
     const userId = userData?.id || userData?._id;
+    userRef.current = userData;
+    tokenRef.current = token || null;
     setUser(userData);
     setAuthToken(token || null);
     setAuthNotice("");
 
     const accountCart =
-      (await fetchUserAccountCart(token, userId)) ||
-      normalizeCartItems(userData?.cart || []);
-
+      (await fetchUserAccountCart(token, userId)) || normalizeCartItems(userData?.cart || []);
     const mergedCart = { ...accountCart };
 
     if (pendingItemId) {
@@ -101,22 +137,19 @@ function AppShell() {
       setPendingItemId(null);
       persistCartToAccount(mergedCart, userData, token);
     }
-
     setCart(mergedCart);
+    loadOrderHistory(token);
   };
 
   const handleLogout = async () => {
-    try {
-      await fetch(AUTH_LOGOUT_URL, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch {
-      // Ignore if backend uses stateless JWT only
-    }
+    try { await fetch(AUTH_LOGOUT_URL, { method: "POST", credentials: "include" }); } catch {}
+    userRef.current = null;
+    tokenRef.current = null;
     setUser(null);
     setAuthToken(null);
     setCart({});
+    setOrders([]);
+    setOrdersError("");
     setRemovingIds([]);
     setIsClearingCart(false);
     setCartOpen(false);
@@ -127,81 +160,67 @@ function AppShell() {
     return () => {
       clearTimeout(igniteTimerRef.current);
       clearTimeout(clearTimerRef.current);
-      Object.values(removeTimersRef.current).forEach((timerId) =>
-        clearTimeout(timerId)
-      );
+      Object.values(removeTimersRef.current).forEach(clearTimeout);
     };
   }, []);
 
   useEffect(() => {
-    const isOverlayOpen = cartOpen || orderModal.open;
-    document.body.style.overflow = isOverlayOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    document.body.style.overflow = cartOpen || orderModal.open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
   }, [cartOpen, orderModal.open]);
 
   useEffect(() => {
     const titles = {
-      "/": "Cafe of Koushik — Home",
-      "/about": "Cafe of Koushik — About Us",
-      "/gallery": "Cafe of Koushik — Gallery",
-      "/contact": "Cafe of Koushik — Contact Us",
-      "/login": "Cafe of Koushik — Login",
+      "/": "Cafe Gemini — Home",
+      "/about": "Cafe Gemini — About Us",
+      "/gallery": "Cafe Gemini — Gallery",
+      "/orders": "Cafe Gemini — Order History",
+      "/contact": "Cafe Gemini — Contact Us",
+      "/login": "Cafe Gemini — Login",
     };
-    document.title = titles[location.pathname] || "Cafe of Koushik";
+    document.title = titles[location.pathname] || "Cafe Gemini";
   }, [location.pathname]);
 
   useEffect(() => {
     let ticking = false;
-    const update = () => {
-      setHeaderScrolled(window.scrollY > 12);
-      ticking = false;
-    };
-
     const onScroll = () => {
       if (!ticking) {
-        requestAnimationFrame(update);
+        requestAnimationFrame(() => {
+          setHeaderScrolled(window.scrollY > 12);
+          ticking = false;
+        });
         ticking = true;
       }
     };
-
     window.addEventListener("scroll", onScroll, { passive: true });
-    update();
+    setHeaderScrolled(window.scrollY > 12);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-
     const revealEls = document.querySelectorAll(".reveal");
     if (!("IntersectionObserver" in window)) {
       revealEls.forEach((el) => el.classList.add("is-visible"));
       return;
     }
-
     const observer = new IntersectionObserver(
       (entries, obs) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
-            if (entry.target.classList.contains("particle-reveal")) {
-              spawnFoodCardParticles(entry.target);
-            }
             obs.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -12px 0px" }
     );
-
     revealEls.forEach((el) => observer.observe(el));
-
     return () => observer.disconnect();
-  }, [location.pathname]);
+  }, [location.pathname, transitionKey]);
 
   useEffect(() => {
-    const handleDocumentClick = (e) => {
+    const onDocClick = (e) => {
       if (
         mobileNavOpen &&
         navRef.current &&
@@ -212,29 +231,21 @@ function AppShell() {
         setMobileNavOpen(false);
       }
     };
-
-    const handleResize = () => {
-      if (window.innerWidth > 900) {
-        setMobileNavOpen(false);
-      }
-    };
-
-    const handleKeyDown = (e) => {
+    const onResize = () => { if (window.innerWidth > 960) setMobileNavOpen(false); };
+    const onKey = (e) => {
       if (e.key === "Escape") {
         setCartOpen(false);
         setMobileNavOpen(false);
-        setOrderModal((prev) => ({ ...prev, open: false }));
+        setOrderModal((p) => ({ ...p, open: false }));
       }
     };
-
-    document.addEventListener("click", handleDocumentClick);
-    window.addEventListener("resize", handleResize);
-    document.addEventListener("keydown", handleKeyDown);
-
+    document.addEventListener("click", onDocClick);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("click", handleDocumentClick);
-      window.removeEventListener("resize", handleResize);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("click", onDocClick);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("keydown", onKey);
     };
   }, [mobileNavOpen]);
 
@@ -249,34 +260,30 @@ function AppShell() {
     ? []
     : cartEntries.filter(({ item }) => !removingIds.includes(item.id));
 
-  const totalQty = activeEntries.reduce((sum, entry) => sum + entry.qty, 0);
-  const totalPrice = activeEntries.reduce(
-    (sum, entry) => sum + entry.item.price * entry.qty,
-    0
-  );
+  const totalQty = activeEntries.reduce((sum, e) => sum + e.qty, 0);
+  const totalPrice = activeEntries.reduce((sum, e) => sum + e.item.price * e.qty, 0);
+  const hasCartItems = totalQty > 0;
 
   const pulseCartBadge = () => {
-    const badge = headerCartCountRef.current;
-    if (!badge) return;
-    badge.classList.remove("pop");
-    void badge.offsetWidth;
-    badge.classList.add("pop");
+    [headerCartCountRef.current, mobileCartCountRef.current].forEach((badge) => {
+      if (!badge) return;
+      badge.classList.remove("pop");
+      void badge.offsetWidth;
+      badge.classList.add("pop");
+    });
   };
 
   const triggerCartFire = () => {
-    const btn = headerCartBtnRef.current;
-    if (!btn) return;
-
-    btn.classList.remove("cart-ignited");
-    void btn.offsetWidth;
-    btn.classList.add("cart-ignited");
-
-    clearTimeout(igniteTimerRef.current);
-    igniteTimerRef.current = setTimeout(() => {
+    requestAnimationFrame(() => {
+      const btn = window.innerWidth <= 680 ? mobileCartBtnRef.current : headerCartBtnRef.current;
+      if (!btn) return;
       btn.classList.remove("cart-ignited");
-    }, 820);
-
-    spawnCartFireSparks(btn);
+      void btn.offsetWidth;
+      btn.classList.add("cart-ignited");
+      clearTimeout(igniteTimerRef.current);
+      igniteTimerRef.current = setTimeout(() => btn.classList.remove("cart-ignited"), 820);
+      spawnCartFireSparks(btn);
+    });
   };
 
   const requireLoginForCart = (itemId = null) => {
@@ -288,17 +295,12 @@ function AppShell() {
   };
 
   const addItemToCart = (id) => {
-    if (!user) {
-      requireLoginForCart(id);
-      return;
-    }
-
+    if (!user) return requireLoginForCart(id);
     if (removeTimersRef.current[id]) {
       clearTimeout(removeTimersRef.current[id]);
       delete removeTimersRef.current[id];
       setRemovingIds((prev) => prev.filter((itemId) => itemId !== id));
     }
-
     setCart((prev) => {
       const next = { ...prev, [id]: (prev[id] || 0) + 1 };
       persistCartToAccount(next);
@@ -306,37 +308,27 @@ function AppShell() {
     });
     pulseCartBadge();
     triggerCartFire();
+    // Add চাপার সাথে সাথেই পুরো কার্ট ড্রয়ার খুলতে চাইলে নিচের লাইনের // মুছে দিন:
+    // setCartOpen(true);
   };
 
   const updateItemQty = (id, delta, withFire = false) => {
-    if (!user) {
-      requireLoginForCart(delta > 0 ? id : null);
-      return;
-    }
-
+    if (!user) return requireLoginForCart(delta > 0 ? id : null);
     setCart((prev) => {
-      const current = prev[id] || 0;
-      const nextQty = current + delta;
+      const nextQty = (prev[id] || 0) + delta;
       const updated = { ...prev };
-      if (nextQty <= 0) {
-        delete updated[id];
-      } else {
-        updated[id] = nextQty;
-      }
+      if (nextQty <= 0) delete updated[id];
+      else updated[id] = nextQty;
       persistCartToAccount(updated);
       return updated;
     });
     pulseCartBadge();
-    if (delta > 0 && withFire) {
-      triggerCartFire();
-    }
+    if (delta > 0 && withFire) triggerCartFire();
   };
 
   const removeItemWithAnimation = (id) => {
     if (!user || isClearingCart || removingIds.includes(id)) return;
-
     setRemovingIds((prev) => [...prev, id]);
-
     removeTimersRef.current[id] = setTimeout(() => {
       setCart((prev) => {
         const updated = { ...prev };
@@ -351,86 +343,55 @@ function AppShell() {
 
   const handleDrawerQtyChange = (id, delta) => {
     if (!user || isClearingCart || removingIds.includes(id)) return;
-
-    const currentQty = cart[id] || 0;
-    if (delta < 0 && currentQty <= 1) {
-      removeItemWithAnimation(id);
-    } else {
-      updateItemQty(id, delta, false);
-    }
+    if (delta < 0 && (cart[id] || 0) <= 1) removeItemWithAnimation(id);
+    else updateItemQty(id, delta, false);
   };
 
   const clearCartWithAnimation = () => {
     if (!user || cartEntries.length === 0 || isClearingCart) return;
-
-    Object.values(removeTimersRef.current).forEach((timerId) =>
-      clearTimeout(timerId)
-    );
+    Object.values(removeTimersRef.current).forEach(clearTimeout);
     removeTimersRef.current = {};
-
     setIsClearingCart(true);
-
-    const totalAnimTime = Math.min(340 + (cartEntries.length - 1) * 55, 620);
     clearTimerRef.current = setTimeout(() => {
       setCart({});
       persistCartToAccount({});
       setRemovingIds([]);
       setIsClearingCart(false);
-    }, totalAnimTime);
+    }, Math.min(340 + (cartEntries.length - 1) * 55, 620));
   };
 
   const placeOrder = async () => {
-    if (!user) {
-      requireLoginForCart();
-      return;
-    }
-
+    if (!user) return requireLoginForCart();
     if (activeEntries.length === 0 || isPlacingOrder) return;
 
     const orderItems = activeEntries.map(({ item, qty }) => ({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      qty,
+      id: item.id, name: item.name, price: item.price, qty,
     }));
 
     setIsPlacingOrder(true);
     setOrderBtnLabel("Placing Order...");
-
-    const slowOrderTimer = setTimeout(() => {
-      setOrderBtnLabel("It will take some time...");
-    }, 3000);
+    const slowTimer = setTimeout(() => setOrderBtnLabel("It will take some time..."), 3000);
 
     try {
       const headers = { "Content-Type": "application/json" };
-      if (authToken) {
-        headers.Authorization = `Bearer ${authToken}`;
-      }
-
-      const response = await fetch(API_URL, {
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+      const res = await fetch(API_URL, {
         method: "POST",
         headers,
         credentials: "include",
-        body: JSON.stringify({
-          items: orderItems,
-          totalPrice,
-          userId: user?.id || user?._id,
-        }),
+        body: JSON.stringify({ items: orderItems, totalPrice, userId: user?.id || user?._id }),
       });
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
 
-      if (!response.ok) {
-        throw new Error(`Server responded with status ${response.status}`);
-      }
-
-      const data = await response.json();
+      if (data.order) setOrders((prev) => [data.order, ...prev]);
+      else loadOrderHistory();
 
       setCartOpen(false);
       setOrderModal({
         open: true,
         orderId: `Order ${data.orderId}`,
-        summary: `${totalQty} ${
-          totalQty === 1 ? "item" : "items"
-        } · Total ₹${totalPrice}. Your meal is being prepared.`,
+        summary: `${totalQty} ${totalQty === 1 ? "item" : "items"} · Free Delivery ₹0 · Total ₹${totalPrice}. Your meal is being prepared.`,
       });
       setCart({});
       persistCartToAccount({});
@@ -440,183 +401,97 @@ function AppShell() {
       console.error("Failed to place order:", error);
       alert("Could not connect to the order server. Please try again shortly.");
     } finally {
-      clearTimeout(slowOrderTimer);
+      clearTimeout(slowTimer);
       setIsPlacingOrder(false);
     }
   };
 
-  const navLinkClass = ({ isActive }) =>
-    isActive ? "nav-link active" : "nav-link";
-
-  const mainStageClass =
-    stagePhase === "dispersing"
-      ? "page-transition-stage is-dispersing"
-      : stagePhase === "reassembling"
-      ? "page-transition-stage is-reassembling"
-      : "page-transition-stage";
+  const navLinkClass = ({ isActive }) => (isActive ? "nav-link active" : "nav-link");
 
   return (
     <>
-      <header
-        className={`site-header${headerScrolled ? " scrolled" : ""}`}
-        id="siteHeader"
-      >
+      <header className={`site-header${headerScrolled ? " scrolled" : ""}`} id="siteHeader">
         <div className="container header-inner">
           <div className="header-left">
-            <ParticleLink
-              to="/"
-              className="brand"
-              onClick={() => setMobileNavOpen(false)}
-            >
+            <ParticleLink to="/" className="brand" onClick={() => setMobileNavOpen(false)}>
               <span className="brand-logo-wrap" aria-hidden="true">
-                <svg
-                  className="brand-cup-icon"
-                  viewBox="0 0 28 28"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M9.5 6.8C9.5 5.4 10.6 4.7 10.6 3.5"
-                    stroke="#16a34a"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M13.5 6.2C13.5 4.8 14.6 4.1 14.6 2.9"
-                    stroke="#15803d"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M5.5 10.5H19.5V16.2C19.5 19.8 16.6 22.5 12.5 22.5C8.4 22.5 5.5 19.8 5.5 16.2V10.5Z"
-                    fill="#15803d"
-                  />
-                  <path
-                    d="M19.5 12H21.2C22.7 12 23.8 13.1 23.8 14.6C23.8 16.1 22.7 17.2 21.2 17.2H19.5"
-                    stroke="#14532d"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M4.5 24.5H20.5"
-                    stroke="#14532d"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M10.2 15.6C11.4 13.8 13.8 13.6 15.2 14.4C14.8 16.3 13 17.8 10.2 15.6Z"
-                    fill="#bbf7d0"
-                  />
+                <svg className="brand-cup-icon" viewBox="0 0 28 28" fill="none">
+                  <path d="M9.5 6.8C9.5 5.4 10.6 4.7 10.6 3.5" stroke="#16a34a" strokeWidth="1.8" strokeLinecap="round" />
+                  <path d="M13.5 6.2C13.5 4.8 14.6 4.1 14.6 2.9" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" />
+                  <path d="M5.5 10.5H19.5V16.2C19.5 19.8 16.6 22.5 12.5 22.5C8.4 22.5 5.5 19.8 5.5 16.2V10.5Z" fill="#15803d" />
+                  <path d="M19.5 12H21.2C22.7 12 23.8 13.1 23.8 14.6C23.8 16.1 22.7 17.2 21.2 17.2H19.5" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M4.5 24.5H20.5" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M10.2 15.6C11.4 13.8 13.8 13.6 15.2 14.4C14.8 16.3 13 17.8 10.2 15.6Z" fill="#bbf7d0" />
                 </svg>
                 <span className="brand-dot"></span>
               </span>
-              <span className="brand-text">Cafe of Koushik</span>
-              <span className="brand-leaf" aria-hidden="true">
-                🌿
-              </span>
+              <span className="brand-text">Cafe Gemini</span>
+              <span className="brand-leaf" aria-hidden="true">🌿</span>
             </ParticleLink>
           </div>
 
-          <nav
-            ref={navRef}
-            className={`nav${mobileNavOpen ? " open" : ""}`}
-            id="mainNav"
-            aria-label="Main Navigation"
-          >
-            <ParticleNavLink
-              to="/"
-              end
-              className={navLinkClass}
-              onClick={() => setMobileNavOpen(false)}
-            >
-              Home
+          <nav ref={navRef} className={`nav${mobileNavOpen ? " open" : ""}`} id="mainNav" aria-label="Main Navigation">
+            <ParticleNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</ParticleNavLink>
+            <ParticleNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</ParticleNavLink>
+            <ParticleNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</ParticleNavLink>
+            <ParticleNavLink to="/orders" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
+              <span>Order History</span>
+              {user && orders.length > 0 && <span className="nav-order-count">{orders.length}</span>}
             </ParticleNavLink>
-            <ParticleNavLink
-              to="/about"
-              className={navLinkClass}
-              onClick={() => setMobileNavOpen(false)}
-            >
-              About Us
-            </ParticleNavLink>
-            <ParticleNavLink
-              to="/gallery"
-              className={navLinkClass}
-              onClick={() => setMobileNavOpen(false)}
-            >
-              Gallery
-            </ParticleNavLink>
-            <ParticleNavLink
-              to="/contact"
-              className={navLinkClass}
-              onClick={() => setMobileNavOpen(false)}
-            >
-              Contact Us
-            </ParticleNavLink>
+            <ParticleNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</ParticleNavLink>
           </nav>
 
           <div className="header-right">
+            <button
+              type="button"
+              className="header-theme-btn"
+              onClick={() => setTheme((p) => (p === "dark" ? "light" : "dark"))}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? (
+                <svg className="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="4.5" />
+                  <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </svg>
+              ) : (
+                <svg className="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+                </svg>
+              )}
+            </button>
+
             <ParticleNavLink
               to="/login"
-              className={({ isActive }) =>
-                isActive ? "header-auth-btn active" : "header-auth-btn"
-              }
-              onClick={() => {
-                setAuthNotice("");
-                setMobileNavOpen(false);
-              }}
+              className={({ isActive }) => (isActive ? "header-auth-btn active" : "header-auth-btn")}
+              onClick={() => { setAuthNotice(""); setMobileNavOpen(false); }}
             >
-              <svg
-                className="auth-user-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
+              <svg className="auth-user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4.5 20c1.4-3.6 4.4-5.2 7.5-5.2s6.1 1.6 7.5 5.2" />
               </svg>
-              <span className="auth-btn-text">
-                {user ? user.username : "Login"}
-              </span>
+              <span className="auth-btn-text">{user ? user.username : "Login"}</span>
             </ParticleNavLink>
 
             <button
               ref={headerCartBtnRef}
               type="button"
-              className="header-cart-btn"
+              className={`header-cart-btn${hasCartItems ? " is-visible" : ""}`}
               id="headerCartBtn"
               aria-label={`Open shopping cart (${totalQty} items)`}
+              aria-hidden={!hasCartItems}
+              tabIndex={hasCartItems ? 0 : -1}
               onClick={() => {
                 setMobileNavOpen(false);
-                if (!user) {
-                  requireLoginForCart();
-                  return;
-                }
+                if (!user) return requireLoginForCart();
                 setCartOpen(true);
               }}
             >
-              <svg
-                className="cart-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <circle cx="9" cy="20" r="1.5"></circle>
-                <circle cx="18" cy="20" r="1.5"></circle>
-                <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"></path>
+              <svg className="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="9" cy="20" r="1.5" />
+                <circle cx="18" cy="20" r="1.5" />
+                <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6" />
               </svg>
-              <span
-                className="cart-badge"
-                id="headerCartCount"
-                ref={headerCartCountRef}
-              >
-                {totalQty}
-              </span>
+              <span className="cart-badge" id="headerCartCount" ref={headerCartCountRef}>{totalQty}</span>
             </button>
 
             <button
@@ -626,34 +501,31 @@ function AppShell() {
               id="menuToggle"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileNavOpen}
-              aria-controls="mainNav"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMobileNavOpen((prev) => !prev);
-              }}
+              onClick={(e) => { e.stopPropagation(); setMobileNavOpen((p) => !p); }}
             >
-              <span></span>
-              <span></span>
-              <span></span>
+              <span></span><span></span><span></span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className={mainStageClass}>
+      <main key={transitionKey} className={`page-transition-stage${isEntering ? " is-sliding-in" : ""}`}>
         <Routes>
+          <Route path="/" element={<Home cart={cart} onAddItem={addItemToCart} onUpdateQty={updateItemQty} />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/gallery" element={<Gallery />} />
           <Route
-            path="/"
+            path="/orders"
             element={
-              <Home
-                cart={cart}
-                onAddItem={addItemToCart}
-                onUpdateQty={updateItemQty}
+              <OrderHistory
+                user={user}
+                orders={orders}
+                loading={ordersLoading}
+                error={ordersError}
+                onRefresh={() => loadOrderHistory()}
               />
             }
           />
-          <Route path="/about" element={<About />} />
-          <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
           <Route
             path="/login"
@@ -671,62 +543,73 @@ function AppShell() {
         </Routes>
       </main>
 
-      <footer className="site-footer">
+      <footer className={`site-footer${hasCartItems ? " has-mobile-cart" : ""}`}>
         <div className="container footer-inner">
-          <div className="footer-brand">Cafe of Koushik 🌿</div>
+          <div className="footer-brand">Cafe Gemini 🌿</div>
           <div className="footer-links">
             <ParticleLink to="/">Home</ParticleLink>
             <ParticleLink to="/about">About Us</ParticleLink>
             <ParticleLink to="/gallery">Gallery</ParticleLink>
+            <ParticleLink to="/orders">Order History</ParticleLink>
             <ParticleLink to="/contact">Contact Us</ParticleLink>
           </div>
           <div className="footer-meta">
-            <p className="footer-copy">
-              &copy; 2026 Cafe of Koushik. All rights reserved.
-            </p>
+            <p className="footer-copy">&copy; 2026 Cafe Gemini. All rights reserved.</p>
             <p className="footer-credit">Developed by Koushik Ghosh</p>
           </div>
         </div>
       </footer>
 
       <div
+        className={`mobile-cart-dock${hasCartItems && !cartOpen && !orderModal.open ? " is-visible" : ""}`}
+        aria-hidden={!hasCartItems || cartOpen || orderModal.open}
+      >
+        <button
+          ref={mobileCartBtnRef}
+          type="button"
+          className="mobile-cart-fab"
+          aria-label={`Open shopping cart (${totalQty} items)`}
+          tabIndex={hasCartItems && !cartOpen && !orderModal.open ? 0 : -1}
+          onClick={() => {
+            setMobileNavOpen(false);
+            if (!user) return requireLoginForCart();
+            setCartOpen(true);
+          }}
+        >
+          <span className="mobile-cart-icon-wrap">
+            <svg className="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+              <circle cx="9" cy="20" r="1.5" />
+              <circle cx="18" cy="20" r="1.5" />
+              <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6" />
+            </svg>
+            <span className="cart-badge" ref={mobileCartCountRef}>{totalQty}</span>
+          </span>
+          <span className="mobile-cart-label">View Cart · ₹{totalPrice}</span>
+        </button>
+      </div>
+
+      <div
         className={`cart-drawer-backdrop${cartOpen ? " open" : ""}`}
         id="cartDrawerBackdrop"
         aria-hidden={!cartOpen}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setCartOpen(false);
-        }}
+        onClick={(e) => { if (e.target === e.currentTarget) setCartOpen(false); }}
       >
-        <aside
-          className="cart-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Shopping Cart"
-        >
+        <aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping Cart">
           <div className="cart-header">
             <div className="cart-title-group">
               <h2 className="cart-title">Your Cart</h2>
-              <span className="cart-badge" id="drawerCartCount">
-                {totalQty}
-              </span>
+              <span className="cart-badge" id="drawerCartCount">{totalQty}</span>
             </div>
             <div className="cart-header-actions">
               <button
                 type="button"
                 className="cart-clear-btn"
-                id="clearCartBtn"
                 disabled={cartEntries.length === 0 || isClearingCart}
                 onClick={clearCartWithAnimation}
               >
                 Clear
               </button>
-              <button
-                type="button"
-                className="cart-close-btn"
-                id="closeCartBtn"
-                aria-label="Close cart"
-                onClick={() => setCartOpen(false)}
-              >
+              <button type="button" className="cart-close-btn" aria-label="Close cart" onClick={() => setCartOpen(false)}>
                 &times;
               </button>
             </div>
@@ -736,31 +619,16 @@ function AppShell() {
             {cartEntries.length === 0 ? (
               <li className="cart-empty cart-empty-enter">
                 <p>Your cart is empty.</p>
-                <ParticleLink to="/" onClick={() => setCartOpen(false)}>
-                  Browse Menu &rarr;
-                </ParticleLink>
+                <ParticleLink to="/" onClick={() => setCartOpen(false)}>Browse Menu &rarr;</ParticleLink>
               </li>
             ) : (
               cartEntries.map(({ item, qty }, index) => {
                 const isRemoving = removingIds.includes(item.id);
-                const rowClass = [
-                  "cart-item-row",
-                  isRemoving ? "is-removing" : "",
-                  isClearingCart ? "is-clearing" : "",
-                ]
+                const rowClass = ["cart-item-row", isRemoving ? "is-removing" : "", isClearingCart ? "is-clearing" : ""]
                   .filter(Boolean)
                   .join(" ");
-
                 return (
-                  <li
-                    key={item.id}
-                    className={rowClass}
-                    style={
-                      isClearingCart
-                        ? { "--exit-delay": `${index * 55}ms` }
-                        : undefined
-                    }
-                  >
+                  <li key={item.id} className={rowClass} style={isClearingCart ? { "--exit-delay": `${index * 55}ms` } : undefined}>
                     <div className="cart-item-collapse">
                       <div className="cart-item">
                         <img
@@ -768,46 +636,19 @@ function AppShell() {
                           alt={item.name}
                           className="cart-item-thumb"
                           decoding="async"
-                          onError={(e) => {
-                            e.currentTarget.src = FALLBACK_IMG;
-                          }}
+                          onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
                         />
                         <div className="cart-item-info">
                           <div className="cart-item-name">{item.name}</div>
-                          <div className="cart-item-price">
-                            ₹{item.price * qty}
-                          </div>
+                          <div className="cart-item-price">₹{item.price * qty}</div>
                         </div>
                         <div className="cart-item-controls">
                           <div className="qty-group">
-                            <button
-                              type="button"
-                              className="qty-btn"
-                              aria-label="Decrease quantity"
-                              disabled={isRemoving || isClearingCart}
-                              onClick={() => handleDrawerQtyChange(item.id, -1)}
-                            >
-                              −
-                            </button>
+                            <button type="button" className="qty-btn" disabled={isRemoving || isClearingCart} onClick={() => handleDrawerQtyChange(item.id, -1)}>−</button>
                             <span className="qty-val">{qty}</span>
-                            <button
-                              type="button"
-                              className="qty-btn"
-                              aria-label="Increase quantity"
-                              disabled={isRemoving || isClearingCart}
-                              onClick={() => handleDrawerQtyChange(item.id, 1)}
-                            >
-                              +
-                            </button>
+                            <button type="button" className="qty-btn" disabled={isRemoving || isClearingCart} onClick={() => handleDrawerQtyChange(item.id, 1)}>+</button>
                           </div>
-                          <button
-                            type="button"
-                            className="remove-btn"
-                            disabled={isRemoving || isClearingCart}
-                            onClick={() => removeItemWithAnimation(item.id)}
-                          >
-                            Remove
-                          </button>
+                          <button type="button" className="remove-btn" disabled={isRemoving || isClearingCart} onClick={() => removeItemWithAnimation(item.id)}>Remove</button>
                         </div>
                       </div>
                     </div>
@@ -818,16 +659,25 @@ function AppShell() {
           </ul>
 
           <div className="cart-footer">
-            <div className="cart-total-row">
-              <span>Total</span>
-              <span id="drawerCartTotal">₹{totalPrice}</span>
+            <div className="cart-price-breakdown">
+              <div className="cart-price-row">
+                <span>Subtotal</span>
+                <span>₹{totalPrice}</span>
+              </div>
+              <div className="cart-price-row cart-delivery-row">
+                <span>Free Delivery</span>
+                <span className="delivery-free-val">₹0</span>
+              </div>
+              <div className="cart-total-row">
+                <span>Total</span>
+                <span id="drawerCartTotal">₹{totalPrice}</span>
+              </div>
             </div>
             <button
               type="button"
               className={`btn-primary${isPlacingOrder ? " is-loading" : ""}`}
               id="placeOrderBtn"
               disabled={activeEntries.length === 0 || isPlacingOrder}
-              aria-busy={isPlacingOrder || undefined}
               onClick={placeOrder}
             >
               {isPlacingOrder ? (
@@ -847,53 +697,26 @@ function AppShell() {
         className={`modal-backdrop${orderModal.open ? " open" : ""}`}
         id="orderModal"
         aria-hidden={!orderModal.open}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setOrderModal((prev) => ({ ...prev, open: false }));
-          }
-        }}
+        onClick={(e) => { if (e.target === e.currentTarget) setOrderModal((p) => ({ ...p, open: false })); }}
       >
-        <div
-          className="modal-card"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modalTitle"
-        >
+        <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
           <div className="checkmark-wrap">
-            <svg
-              className="checkmark-svg"
-              viewBox="0 0 52 52"
-              aria-hidden="true"
-            >
-              <circle
-                className="checkmark-circle"
-                cx="26"
-                cy="26"
-                r="24"
-                fill="none"
-              />
-              <path
-                className="checkmark-check"
-                fill="none"
-                d="M15 27l7 7 15-15"
-              />
+            <svg className="checkmark-svg" viewBox="0 0 52 52" aria-hidden="true">
+              <circle className="checkmark-circle" cx="26" cy="26" r="24" fill="none" />
+              <path className="checkmark-check" fill="none" d="M15 27l7 7 15-15" />
             </svg>
           </div>
           <h3 id="modalTitle">Order Confirmed</h3>
-          <p className="modal-order-id" id="modalOrderId">
-            {orderModal.orderId}
-          </p>
-          <p className="modal-summary" id="modalSummary">
-            {orderModal.summary}
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            id="modalCloseBtn"
-            onClick={() => setOrderModal((prev) => ({ ...prev, open: false }))}
-          >
-            Done
-          </button>
+          <p className="modal-order-id">{orderModal.orderId}</p>
+          <p className="modal-summary">{orderModal.summary}</p>
+          <div className="modal-actions-stack">
+            <button type="button" className="btn-primary" onClick={() => setOrderModal((p) => ({ ...p, open: false }))}>
+              Done
+            </button>
+            <ParticleLink to="/orders" className="modal-history-link" onClick={() => setOrderModal((p) => ({ ...p, open: false }))}>
+              View Order History &rarr;
+            </ParticleLink>
+          </div>
         </div>
       </div>
     </>
