@@ -5,6 +5,9 @@ import {
   useBlurTransition,
 } from "./BlurPageTransition";
 
+const STRONG_PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,72}$/;
+
 function CloseCrossButton({ onClick }) {
   return (
     <button
@@ -67,6 +70,14 @@ export default function Login({
 
     setError("");
     setSuccessMsg("");
+
+    if (!STRONG_PASSWORD_REGEX.test(password)) {
+      setError(
+        "Password must be at least 8 characters and include uppercase (A-Z), lowercase (a-z), number (0-9), and a symbol (@, #, $). Example: Cafe@2026"
+      );
+      return;
+    }
+
     setLoading(true);
     setLoadingLabel("Creating Account...");
 
@@ -343,11 +354,15 @@ export default function Login({
                     id="regPassword"
                     type="password"
                     required
-                    minLength={6}
-                    placeholder="At least 6 characters"
+                    minLength={8}
+                    maxLength={72}
+                    placeholder="Example: Cafe@2026"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
+                  <small className="password-hint">
+                    Use 8+ characters with uppercase, lowercase, number &amp; symbol (@, #, $). Example: <strong>Cafe@2026</strong>
+                  </small>
                 </div>
 
                 <button

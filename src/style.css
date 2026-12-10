@@ -195,8 +195,6 @@ button:focus-visible {
 }
 
 /* =========================================
-   ========================================= */
-/* =========================================
    Smooth Blur-Out & Blur-In Page Transition
    ========================================= */
 .page-transition-stage {
@@ -241,7 +239,7 @@ button:focus-visible {
 }
 
 /* =========================================
-   Header, Enlarged Brand Logo & Theme Toggle
+   Header, Brand Logo & Location Pill
    ========================================= */
 .site-header {
   position: sticky;
@@ -370,9 +368,9 @@ button:focus-visible {
 }
 
 /* =========================================
-   Center Navigation & Order Count Badge
+   Desktop Navigation & Universal Dropdown
    ========================================= */
-.nav {
+.desktop-nav {
   justify-self: center;
   display: flex;
   align-items: center;
@@ -399,21 +397,6 @@ button:focus-visible {
     background-color 0.2s ease,
     border-color 0.2s ease,
     transform 0.16s ease;
-}
-
-.nav-order-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--green);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1;
 }
 
 .nav-link::after {
@@ -453,85 +436,220 @@ button:focus-visible {
   transform: scaleX(0);
 }
 
-/* Dark Mode Toggle Button */
-.header-theme-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+/* Header Location Pill */
+.header-location-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  max-width: 175px;
+  padding: 6px 12px;
+  border-radius: 999px;
   background: var(--surface-soft);
   color: var(--text-heading);
   border: 1.5px solid var(--border-strong);
-  flex-shrink: 0;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.22s var(--ease-spring),
-    color 0.2s ease;
-}
-
-.theme-icon {
-  width: 19px;
-  height: 19px;
-}
-
-@media (hover: hover) {
-  .header-theme-btn:hover {
-    background: var(--green-mint);
-    border-color: var(--green);
-    transform: translate3d(0, -1px, 0) rotate(14deg);
-  }
-}
-
-.header-theme-btn:active {
-  transform: scale(0.92);
-}
-
-/* Oval Login Button */
-.header-auth-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  text-decoration: none;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-heading);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  border: 1.5px solid var(--border-strong);
-  white-space: nowrap;
-  flex-shrink: 0;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
-    color 0.2s ease,
     transform 0.18s var(--ease-spring);
 }
 
-.auth-user-icon {
-  width: 16px;
-  height: 16px;
-  color: var(--green);
-  flex-shrink: 0;
+.header-location-pill.is-active {
+  background: var(--green-mint);
+  border-color: var(--green);
 }
 
 @media (hover: hover) {
-  .header-auth-btn:hover {
+  .header-location-pill:hover {
     background: var(--green-mint);
     border-color: var(--green);
     transform: translate3d(0, -1px, 0);
   }
 }
 
-.header-auth-btn.active {
+.location-pin-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.header-location-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Universal Dropdown Menu */
+.header-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: var(--page-gutter);
+  width: min(278px, calc(100vw - 32px));
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  z-index: 120;
+  background: var(--surface-elevated);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, -10px, 0) scale(0.96);
+  transform-origin: top right;
+  pointer-events: none;
+  transition:
+    opacity 0.22s var(--ease-smooth),
+    transform 0.26s var(--ease-smooth),
+    visibility 0.26s;
+}
+
+.header-dropdown.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+/* Account Card at Top of Dropdown */
+.dropdown-account-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border-strong);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    transform 0.18s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .dropdown-account-card:hover {
+    border-color: var(--green);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+/* Logged-in Account Card: Border Removed + Glow Effect */
+.dropdown-account-card.is-logged-in {
   background: var(--green-mint);
-  border-color: var(--green);
+  border: none;
+  box-shadow:
+    0 0 14px rgba(34, 197, 94, 0.42),
+    0 0 28px rgba(22, 163, 74, 0.22);
+}
+
+@media (hover: hover) {
+  .dropdown-account-card.is-logged-in:hover {
+    border: none;
+    box-shadow:
+      0 0 18px rgba(34, 197, 94, 0.58),
+      0 0 34px rgba(22, 163, 74, 0.32);
+  }
+}
+
+.dropdown-account-card.is-logged-in .dropdown-account-name {
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+}
+
+:root[data-theme="dark"] .dropdown-account-card.is-logged-in {
+  box-shadow:
+    0 0 16px rgba(74, 222, 128, 0.48),
+    0 0 32px rgba(34, 197, 94, 0.26);
+}
+
+@media (hover: hover) {
+  :root[data-theme="dark"] .dropdown-account-card.is-logged-in:hover {
+    box-shadow:
+      0 0 22px rgba(74, 222, 128, 0.65),
+      0 0 38px rgba(34, 197, 94, 0.36);
+  }
+}
+
+.dropdown-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--btn-add-grad);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dropdown-avatar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dropdown-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dropdown-account-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green);
+}
+
+.dropdown-account-name {
+  font-size: 0.98rem;
+  font-weight: 800;
   color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-account-sub {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.header-dropdown .nav-link {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  opacity: 1;
+  transform: none;
+}
+
+.header-dropdown .nav-link::after {
+  display: none;
+}
+
+.dropdown-mobile-links {
+  display: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
 /* Header Cart Button (Hidden until Add is clicked) */
@@ -819,9 +937,10 @@ button:focus-visible {
   border-color: #fed7aa;
 }
 
-/* Hamburger Menu Button */
+/* Hamburger Menu Button (Visible on All Screens) */
 .menu-toggle {
-  display: none;
+  display: flex;
+  flex-shrink: 0;
   width: 40px;
   height: 40px;
   flex-direction: column;
@@ -1302,7 +1421,7 @@ button:focus-visible {
 }
 
 /* =========================================
-   Gallery Page (Fixed Image + Big Bold Food Name)
+   Gallery Page
    ========================================= */
 .gallery-grid {
   display: grid;
@@ -1381,17 +1500,6 @@ button:focus-visible {
   letter-spacing: -0.02em;
   color: #ffffff;
   text-shadow: 0 3px 12px rgba(0, 0, 0, 0.58);
-}
-
-.gallery-food-price {
-  flex-shrink: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(22, 163, 74, 0.94);
-  color: #ffffff;
-  font-size: clamp(0.9rem, 1.3vw, 1.05rem);
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 /* =========================================
@@ -1538,6 +1646,93 @@ button:focus-visible {
 }
 
 /* =========================================
+   Settings Page
+   ========================================= */
+.settings-card {
+  max-width: 680px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--green);
+  border-radius: var(--radius-lg);
+  padding: 8px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  margin-bottom: 4px;
+}
+
+.settings-row-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.settings-switch {
+  position: relative;
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  padding: 3px;
+  flex-shrink: 0;
+  transition: background-color 0.24s ease;
+}
+
+.settings-switch.is-on {
+  background: var(--green);
+}
+
+.settings-switch-thumb {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: translateX(0);
+  transition: transform 0.24s var(--ease-spring);
+}
+
+.settings-switch.is-on .settings-switch-thumb {
+  transform: translateX(24px);
+}
+
+.settings-action-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-heading);
+  border: 1.5px solid var(--border-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .settings-action-btn:hover {
+    background: var(--green-mint);
+    border-color: var(--green);
+  }
+}
+
+/* =========================================
    About & Contact Pages
    ========================================= */
 .about-hero {
@@ -1667,6 +1862,18 @@ button:focus-visible {
   background: var(--input-focus-bg);
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.password-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.password-hint strong {
+  color: var(--text-heading);
 }
 
 .contact-textarea-locked {
@@ -2475,6 +2682,19 @@ button:focus-visible {
 /* =========================================
    Responsive Breakpoints
    ========================================= */
+@media (max-width: 1260px) and (min-width: 961px) {
+  .desktop-nav .nav-link {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .header-location-pill {
+    max-width: 135px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+}
+
 @media (max-width: 1220px) {
   .header-inner {
     display: flex;
@@ -2498,13 +2718,8 @@ button:focus-visible {
     height: 23px;
   }
 
-  .nav {
+  .desktop-nav {
     gap: 3px;
-  }
-
-  .nav-link {
-    padding: 7px 11px;
-    font-size: 0.84rem;
   }
 
   .header-right {
@@ -2545,74 +2760,13 @@ button:focus-visible {
     padding: 10px var(--page-gutter);
   }
 
-  .menu-toggle {
-    display: flex;
-    flex-shrink: 0;
-  }
-
-  .nav {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: var(--page-gutter);
-    left: auto;
-    width: min(252px, calc(100vw - 36px));
-    z-index: 105;
-    background: var(--surface-elevated);
-    border: 1.5px solid var(--border-strong);
-    border-radius: 18px;
-    box-shadow: var(--shadow-lg);
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 10px;
-    opacity: 0;
-    visibility: hidden;
-    transform: translate3d(0, -10px, 0) scale(0.95);
-    transform-origin: top right;
-    pointer-events: none;
-    transition:
-      opacity 0.22s var(--ease-smooth),
-      transform 0.26s var(--ease-smooth),
-      visibility 0.26s;
-  }
-
-  .nav.open {
-    opacity: 1;
-    visibility: visible;
-    transform: translate3d(0, 0, 0) scale(1);
-    pointer-events: auto;
-  }
-
-  .nav-link {
-    width: 100%;
-    justify-content: space-between;
-    text-align: left;
-    padding: 11px 16px;
-    border-radius: 999px;
-    opacity: 0;
-    transform: translate3d(0, -6px, 0);
-    transition:
-      opacity 0.2s var(--ease-smooth),
-      transform 0.24s var(--ease-smooth),
-      background-color 0.2s ease,
-      border-color 0.2s ease,
-      color 0.2s ease;
-  }
-
-  .nav-link::after {
+  .desktop-nav {
     display: none;
   }
 
-  .nav.open .nav-link {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+  .dropdown-mobile-links {
+    display: flex;
   }
-
-  .nav.open .nav-link:nth-child(1) { transition-delay: 25ms; }
-  .nav.open .nav-link:nth-child(2) { transition-delay: 55ms; }
-  .nav.open .nav-link:nth-child(3) { transition-delay: 85ms; }
-  .nav.open .nav-link:nth-child(4) { transition-delay: 115ms; }
-  .nav.open .nav-link:nth-child(5) { transition-delay: 145ms; }
 
   .info-grid,
   .orders-list {
@@ -2679,6 +2833,17 @@ button:focus-visible {
     gap: 8px;
   }
 
+  .header-location-pill {
+    max-width: 130px;
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .settings-card {
+    padding: 6px 18px;
+  }
+
   .gallery-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -2719,17 +2884,6 @@ button:focus-visible {
 
   .header-right {
     gap: 7px;
-  }
-
-  .header-theme-btn {
-    width: 38px;
-    height: 38px;
-  }
-
-  .header-auth-btn {
-    min-height: 36px;
-    padding: 6px 11px;
-    font-size: 0.8rem;
   }
 
   .menu-toggle {
@@ -2795,15 +2949,10 @@ button:focus-visible {
     --page-gutter: 18px;
   }
 
-  .auth-btn-text {
-    display: none;
-  }
-
-  .header-auth-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
-    padding: 0;
+  .header-location-pill {
+    max-width: 112px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
   }
 
   .brand {
@@ -2826,7 +2975,6 @@ button:focus-visible {
     gap: 6px;
   }
 
-  .header-theme-btn,
   .menu-toggle {
     width: 35px;
     height: 35px;
@@ -2897,348 +3045,4 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-
-
-
-/* =========================================
-   Header Location Pill & Settings Page
-   ========================================= */
-.header-location-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  max-width: 175px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--text-heading);
-  border: 1.5px solid var(--border-strong);
-  font-size: 0.82rem;
-  font-weight: 700;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-spring);
-}
-
-.header-location-pill.is-active {
-  background: var(--green-mint);
-  border-color: var(--green);
-}
-
-@media (hover: hover) {
-  .header-location-pill:hover {
-    background: var(--green-mint);
-    border-color: var(--green);
-    transform: translate3d(0, -1px, 0);
-  }
-}
-
-.location-pin-icon {
-  width: 15px;
-  height: 15px;
-  color: var(--green);
-  flex-shrink: 0;
-}
-
-.header-location-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Settings Page Card & Toggle Switch */
-.settings-card {
-  max-width: 680px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--green);
-  border-radius: var(--radius-lg);
-  padding: 8px 24px;
-  box-shadow: var(--shadow-sm);
-}
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.settings-row:last-child {
-  border-bottom: none;
-}
-
-.settings-row-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text-heading);
-  margin-bottom: 4px;
-}
-
-.settings-row-desc {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-}
-
-.settings-switch {
-  position: relative;
-  width: 54px;
-  height: 30px;
-  border-radius: 999px;
-  background: var(--border-strong);
-  padding: 3px;
-  flex-shrink: 0;
-  transition: background-color 0.24s ease;
-}
-
-.settings-switch.is-on {
-  background: var(--green);
-}
-
-.settings-switch-thumb {
-  display: block;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  transform: translateX(0);
-  transition: transform 0.24s var(--ease-spring);
-}
-
-.settings-switch.is-on .settings-switch-thumb {
-  transform: translateX(24px);
-}
-
-.settings-action-btn {
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--text-heading);
-  border: 1.5px solid var(--border-strong);
-  font-size: 0.84rem;
-  font-weight: 700;
-  flex-shrink: 0;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.settings-action-btn:hover {
-  background: var(--green-mint);
-  border-color: var(--green);
-}
-
-/* 6th & 7th Dropdown Menu Items Animation + Compact Responsive Tweaks */
-@media (max-width: 1260px) and (min-width: 961px) {
-  .nav-link {
-    padding: 6px 10px;
-    font-size: 0.82rem;
-  }
-
-  .header-location-pill {
-    max-width: 135px;
-    padding: 5px 10px;
-    font-size: 0.78rem;
-  }
-}
-
-@media (max-width: 960px) {
-  .nav.open .nav-link:nth-child(6) { transition-delay: 175ms; }
-  .nav.open .nav-link:nth-child(7) { transition-delay: 205ms; }
-}
-
-@media (max-width: 680px) {
-  .header-location-pill {
-    max-width: 130px;
-    min-height: 36px;
-    padding: 5px 10px;
-    font-size: 0.76rem;
-  }
-
-  .settings-card {
-    padding: 6px 18px;
-  }
-}
-
-@media (max-width: 480px) {
-  .header-location-pill {
-    max-width: 112px;
-    padding: 5px 9px;
-    font-size: 0.72rem;
-  }
-}
-
-/* =========================================
-   Desktop Nav + Universal Highlighted Dropdown
-   ========================================= */
-.desktop-nav {
-  justify-self: center;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* বড় ও ছোট—সব স্ক্রিনেই মেনু বাটন দেখাবে */
-.menu-toggle {
-  display: flex;
-  flex-shrink: 0;
-}
-
-.header-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: var(--page-gutter);
-  width: min(278px, calc(100vw - 32px));
-  z-index: 120;
-  background: var(--surface-elevated);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 20px;
-  box-shadow: var(--shadow-lg);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate3d(0, -10px, 0) scale(0.96);
-  transform-origin: top right;
-  pointer-events: none;
-  transition:
-    opacity 0.22s var(--ease-smooth),
-    transform 0.26s var(--ease-smooth),
-    visibility 0.26s;
-}
-
-.header-dropdown.open {
-  opacity: 1;
-  visibility: visible;
-  transform: translate3d(0, 0, 0) scale(1);
-  pointer-events: auto;
-}
-
-/* সবার উপরে হাইলাইট করা Account কার্ড */
-.dropdown-account-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  text-decoration: none;
-  background: var(--surface-soft);
-  border: 1.5px solid var(--border-strong);
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-spring);
-}
-
-.dropdown-account-card.is-logged-in {
-  background: var(--green-mint);
-  border-color: var(--green);
-  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.14);
-}
-
-@media (hover: hover) {
-  .dropdown-account-card:hover {
-    border-color: var(--green);
-    transform: translate3d(0, -1px, 0);
-  }
-}
-
-.dropdown-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--btn-add-grad);
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.dropdown-avatar svg {
-  width: 20px;
-  height: 20px;
-}
-
-.dropdown-account-meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.dropdown-account-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--green);
-}
-
-.dropdown-account-name {
-  font-size: 0.98rem;
-  font-weight: 800;
-  color: var(--text-heading);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dropdown-account-sub {
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dropdown-section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.header-dropdown .nav-link {
-  width: 100%;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 12px;
-}
-
-.header-dropdown .nav-link::after {
-  display: none;
-}
-
-/* বড় স্ক্রিনে Home/Gallery/Contact/About ড্রপডাউনে লুকানো থাকবে */
-.dropdown-mobile-links {
-  display: none;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
-/* ছোট স্ক্রিনে (<= 960px) হেডারে শুধু ক্যাফের নাম, লোকেশন ও মেনু বাটন থাকবে */
-@media (max-width: 960px) {
-  .desktop-nav {
-    display: none;
-  }
-
-  .dropdown-mobile-links {
-    display: flex;
-  }
-}
-
-
-
-
-/* Fix: ছোট স্ক্রিনে ড্রপডাউনের সব লিঙ্ক দৃশ্যমান করা */
-.header-dropdown .nav-link {
-  opacity: 1;
-  transform: none;
-}
-
-.header-dropdown {
-  max-height: calc(100dvh - 88px);
-  overflow-y: auto;
 }
