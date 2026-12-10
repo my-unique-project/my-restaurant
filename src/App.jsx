@@ -6,12 +6,13 @@ import Gallery from "./Gallery";
 import Contact from "./Contact";
 import Login from "./Login";
 import OrderHistory from "./OrderHistory";
+import Settings from "./Settings";
 import {
-  ParticleTransitionProvider,
-  ParticleLink,
-  ParticleNavLink,
-  useParticleTransition,
-} from "./ParticlePageTransition";
+  BlurTransitionProvider,
+  BlurLink,
+  BlurNavLink,
+  useBlurTransition,
+} from "./BlurPageTransition";
 import {
   MENU_ITEMS,
   API_URL,
@@ -38,9 +39,11 @@ function getInitialTheme() {
 
 function AppShell() {
   const location = useLocation();
-  const { navigateWithParticles, transitionKey, isEntering } = useParticleTransition();
+  const { navigateWithBlur, transitionKey, isExiting, isEntering } = useBlurTransition();
 
   const [theme, setTheme] = useState(getInitialTheme);
+  const [userLocation, setUserLocation] = useState("");
+  const [locationStatus, setLocationStatus] = useState("idle");
   const [user, setUser] = useState(null);
   const [authToken, setAuthToken] = useState(null);
   const [cart, setCart] = useState({});
@@ -78,6 +81,44 @@ function AppShell() {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "dark" ? "#0d1a14" : "#15803d");
   }, [theme]);
+
+  const requestUserLocation = useCallback(() => {
+    if (!("geolocation" in navigator)) {
+      setLocationStatus("denied");
+      return;
+    }
+    setLocationStatus("loading");
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const res = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+          );
+          const data = await res.json();
+          const place =
+            data.locality ||
+            data.city ||
+            data.principalSubdivision ||
+            "Your Location";
+          setUserLocation(place);
+          setLocationStatus("granted");
+        } catch {
+          setUserLocation(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);
+          setLocationStatus("granted");
+        }
+      },
+      () => {
+        setUserLocation("");
+        setLocationStatus("denied");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    requestUserLocation();
+  }, [requestUserLocation]);
 
   useEffect(() => {
     userRef.current = user;
@@ -176,6 +217,7 @@ function AppShell() {
       "/gallery": "Cafe Gemini — Gallery",
       "/orders": "Cafe Gemini — Order History",
       "/contact": "Cafe Gemini — Contact Us",
+      "/settings": "Cafe Gemini — Setting",
       "/login": "Cafe Gemini — Login",
     };
     document.title = titles[location.pathname] || "Cafe Gemini";
@@ -291,7 +333,7 @@ function AppShell() {
     setAuthNotice("Please log in to add items and save your cart to your account.");
     setMobileNavOpen(false);
     setCartOpen(false);
-    navigateWithParticles("/login");
+    navigateWithBlur("/login");
   };
 
   const addItemToCart = (id) => {
@@ -411,7 +453,7 @@ function AppShell() {
       <header className={`site-header${headerScrolled ? " scrolled" : ""}`} id="siteHeader">
         <div className="container header-inner">
           <div className="header-left">
-            <ParticleLink to="/" className="brand" onClick={() => setMobileNavOpen(false)}>
+            <BlurLink to="/" className="brand" onClick={() => setMobileNavOpen(false)}>
               <span className="brand-logo-wrap" aria-hidden="true">
                 <svg className="brand-cup-icon" viewBox="0 0 28 28" fill="none">
                   <path d="M9.5 6.8C9.5 5.4 10.6 4.7 10.6 3.5" stroke="#16a34a" strokeWidth="1.8" strokeLinecap="round" />
@@ -425,50 +467,46 @@ function AppShell() {
               </span>
               <span className="brand-text">Cafe Gemini</span>
               <span className="brand-leaf" aria-hidden="true">🌿</span>
-            </ParticleLink>
+            </BlurLink>
           </div>
 
           <nav ref={navRef} className={`nav${mobileNavOpen ? " open" : ""}`} id="mainNav" aria-label="Main Navigation">
-            <ParticleNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</ParticleNavLink>
-            <ParticleNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</ParticleNavLink>
-            <ParticleNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</ParticleNavLink>
-            <ParticleNavLink to="/orders" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
+            <BlurNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</BlurNavLink>
+            <BlurNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</BlurNavLink>
+            <BlurNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</BlurNavLink>
+            <BlurNavLink to="/orders" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
               <span>Order History</span>
               {user && orders.length > 0 && <span className="nav-order-count">{orders.length}</span>}
-            </ParticleNavLink>
-            <ParticleNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</ParticleNavLink>
+            </BlurNavLink>
+            <BlurNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</BlurNavLink>
+            <BlurNavLink to="/settings" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Setting</BlurNavLink>
+            <BlurNavLink
+              to="/login"
+              className={navLinkClass}
+              onClick={() => { setAuthNotice(""); setMobileNavOpen(false); }}
+            >
+              <span>{user ? user.username : "Login"}</span>
+            </BlurNavLink>
           </nav>
 
           <div className="header-right">
             <button
               type="button"
-              className="header-theme-btn"
-              onClick={() => setTheme((p) => (p === "dark" ? "light" : "dark"))}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className={`header-location-pill${locationStatus === "granted" ? " is-active" : ""}`}
+              onClick={requestUserLocation}
+              title={userLocation ? `Current location: ${userLocation}` : "Allow location"}
+              aria-label={userLocation ? `Current location: ${userLocation}` : "Allow location"}
             >
-              {theme === "dark" ? (
-                <svg className="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <circle cx="12" cy="12" r="4.5" />
-                  <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-                </svg>
-              ) : (
-                <svg className="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-                </svg>
-              )}
-            </button>
-
-            <ParticleNavLink
-              to="/login"
-              className={({ isActive }) => (isActive ? "header-auth-btn active" : "header-auth-btn")}
-              onClick={() => { setAuthNotice(""); setMobileNavOpen(false); }}
-            >
-              <svg className="auth-user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4.5 20c1.4-3.6 4.4-5.2 7.5-5.2s6.1 1.6 7.5 5.2" />
+              <svg className="location-pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 1 1 13 0c0 5.2-6.5 11-6.5 11Z" />
+                <circle cx="12" cy="10" r="2.5" />
               </svg>
-              <span className="auth-btn-text">{user ? user.username : "Login"}</span>
-            </ParticleNavLink>
+              <span className="header-location-text">
+                {locationStatus === "loading"
+                  ? "Locating..."
+                  : userLocation || "Allow Location"}
+              </span>
+            </button>
 
             <button
               ref={headerCartBtnRef}
@@ -507,7 +545,12 @@ function AppShell() {
         </div>
       </header>
 
-      <main key={transitionKey} className={`page-transition-stage${isEntering ? " is-sliding-in" : ""}`}>
+      <main
+        key={transitionKey}
+        className={`page-transition-stage${
+          isExiting ? " is-blurring-out" : isEntering ? " is-blurring-in" : ""
+        }`}
+      >
         <Routes>
           <Route path="/" element={<Home cart={cart} onAddItem={addItemToCart} onUpdateQty={updateItemQty} />} />
           <Route path="/about" element={<About />} />
@@ -525,6 +568,18 @@ function AppShell() {
             }
           />
           <Route path="/contact" element={<Contact />} />
+          <Route
+            path="/settings"
+            element={
+              <Settings
+                theme={theme}
+                onToggleTheme={() => setTheme((p) => (p === "dark" ? "light" : "dark"))}
+                userLocation={userLocation}
+                locationStatus={locationStatus}
+                onRefreshLocation={requestUserLocation}
+              />
+            }
+          />
           <Route
             path="/login"
             element={
@@ -545,9 +600,9 @@ function AppShell() {
         <div className="container footer-inner">
           <div className="footer-brand">Cafe Gemini 🌿</div>
           <div className="footer-links">
-            <ParticleLink to="/">Home</ParticleLink>
-            <ParticleLink to="/about">About Us</ParticleLink>
-            <ParticleLink to="/contact">Contact Us</ParticleLink>
+            <BlurLink to="/">Home</BlurLink>
+            <BlurLink to="/about">About Us</BlurLink>
+            <BlurLink to="/contact">Contact Us</BlurLink>
           </div>
           <div className="footer-meta">
             <p className="footer-copy">&copy; 2026 Cafe Gemini. All rights reserved.</p>
@@ -615,7 +670,7 @@ function AppShell() {
             {cartEntries.length === 0 ? (
               <li className="cart-empty cart-empty-enter">
                 <p>Your cart is empty.</p>
-                <ParticleLink to="/" onClick={() => setCartOpen(false)}>Browse Menu &rarr;</ParticleLink>
+                <BlurLink to="/" onClick={() => setCartOpen(false)}>Browse Menu &rarr;</BlurLink>
               </li>
             ) : (
               cartEntries.map(({ item, qty }, index) => {
@@ -709,9 +764,9 @@ function AppShell() {
             <button type="button" className="btn-primary" onClick={() => setOrderModal((p) => ({ ...p, open: false }))}>
               Done
             </button>
-            <ParticleLink to="/orders" className="modal-history-link" onClick={() => setOrderModal((p) => ({ ...p, open: false }))}>
+            <BlurLink to="/orders" className="modal-history-link" onClick={() => setOrderModal((p) => ({ ...p, open: false }))}>
               View Order History &rarr;
-            </ParticleLink>
+            </BlurLink>
           </div>
         </div>
       </div>
@@ -721,8 +776,8 @@ function AppShell() {
 
 export default function App() {
   return (
-    <ParticleTransitionProvider>
+    <BlurTransitionProvider>
       <AppShell />
-    </ParticleTransitionProvider>
+    </BlurTransitionProvider>
   );
 }

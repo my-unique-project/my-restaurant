@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { AUTH_LOGIN_URL, AUTH_REGISTER_URL } from "./script";
 import {
-  ParticleLink,
-  useParticleTransition,
-} from "./ParticlePageTransition";
+  BlurLink,
+  useBlurTransition,
+} from "./BlurPageTransition";
 
 function CloseCrossButton({ onClick }) {
   return (
@@ -36,7 +36,7 @@ export default function Login({
   onAuthSuccess,
   onLogout,
 }) {
-  const { navigateWithParticles } = useParticleTransition();
+  const { navigateWithBlur } = useBlurTransition();
 
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
@@ -51,7 +51,7 @@ export default function Login({
 
   const handleCloseToHome = () => {
     if (onClearNotice) onClearNotice();
-    navigateWithParticles("/");
+    navigateWithBlur("/");
   };
 
   const switchMode = (nextMode) => {
@@ -145,7 +145,7 @@ export default function Login({
       await onAuthSuccess(data.user, data.token);
       setIdentifier("");
       setPassword("");
-      navigateWithParticles("/");
+      navigateWithBlur("/");
     } catch (err) {
       console.error("Login failed:", err);
       setError("Could not connect to the server. Please try again.");
@@ -169,20 +169,20 @@ export default function Login({
               </p>
 
               <div className="auth-logged-actions">
-                <ParticleLink
+                <BlurLink
                   to="/orders"
                   className="btn-primary"
                   style={{ textDecoration: "none" }}
                 >
                   View Order History
-                </ParticleLink>
-                <ParticleLink
+                </BlurLink>
+                <BlurLink
                   to="/"
                   className="btn-secondary-full"
                   style={{ textDecoration: "none" }}
                 >
                   Browse Menu
-                </ParticleLink>
+                </BlurLink>
                 <button
                   type="button"
                   className="btn-logout-full"

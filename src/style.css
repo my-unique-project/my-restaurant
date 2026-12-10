@@ -195,40 +195,48 @@ button:focus-visible {
 }
 
 /* =========================================
-   60fps WebGL Particle Dissolve + Left-Slide Transition
    ========================================= */
-.particle-transition-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 9990;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(0, 0, 0);
-  will-change: opacity;
-  transition: opacity 0.08s linear;
-}
-
-.particle-transition-canvas.is-active {
-  opacity: 1;
-}
-
+/* =========================================
+   Smooth Blur-Out & Blur-In Page Transition
+   ========================================= */
 .page-transition-stage {
   transform: translate3d(0, 0, 0);
 }
 
-.page-transition-stage.is-sliding-in {
-  will-change: transform, opacity;
-  animation: pageSlideInFromLeft 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+.page-transition-stage.is-blurring-out {
+  pointer-events: none;
+  will-change: filter, opacity, transform;
+  animation: pageBlurOut 0.22s ease-in forwards;
 }
 
-@keyframes pageSlideInFromLeft {
+.page-transition-stage.is-blurring-in {
+  will-change: filter, opacity, transform;
+  animation: pageBlurIn 0.32s var(--ease-smooth) both;
+}
+
+@keyframes pageBlurOut {
   0% {
-    opacity: 0.15;
-    transform: translate3d(-100%, 0, 0);
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: scale(0.985);
+  }
+}
+
+@keyframes pageBlurIn {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: scale(1.015);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+    transform: scale(1);
   }
 }
 
@@ -2889,8 +2897,175 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
 
-  .particle-transition-canvas {
-    display: none !important;
+
+
+
+/* =========================================
+   Header Location Pill & Settings Page
+   ========================================= */
+.header-location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  max-width: 175px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-heading);
+  border: 1.5px solid var(--border-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-spring);
+}
+
+.header-location-pill.is-active {
+  background: var(--green-mint);
+  border-color: var(--green);
+}
+
+@media (hover: hover) {
+  .header-location-pill:hover {
+    background: var(--green-mint);
+    border-color: var(--green);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.location-pin-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.header-location-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings Page Card & Toggle Switch */
+.settings-card {
+  max-width: 680px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--green);
+  border-radius: var(--radius-lg);
+  padding: 8px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  margin-bottom: 4px;
+}
+
+.settings-row-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.settings-switch {
+  position: relative;
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  padding: 3px;
+  flex-shrink: 0;
+  transition: background-color 0.24s ease;
+}
+
+.settings-switch.is-on {
+  background: var(--green);
+}
+
+.settings-switch-thumb {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: translateX(0);
+  transition: transform 0.24s var(--ease-spring);
+}
+
+.settings-switch.is-on .settings-switch-thumb {
+  transform: translateX(24px);
+}
+
+.settings-action-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-heading);
+  border: 1.5px solid var(--border-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.settings-action-btn:hover {
+  background: var(--green-mint);
+  border-color: var(--green);
+}
+
+/* 6th & 7th Dropdown Menu Items Animation + Compact Responsive Tweaks */
+@media (max-width: 1260px) and (min-width: 961px) {
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .header-location-pill {
+    max-width: 135px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 960px) {
+  .nav.open .nav-link:nth-child(6) { transition-delay: 175ms; }
+  .nav.open .nav-link:nth-child(7) { transition-delay: 205ms; }
+}
+
+@media (max-width: 680px) {
+  .header-location-pill {
+    max-width: 130px;
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .settings-card {
+    padding: 6px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-location-pill {
+    max-width: 112px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ParticleLink } from "./ParticlePageTransition";
+import { BlurLink } from "./BlurPageTransition";
 
 function formatOrderDate(dateValue) {
   if (!dateValue) return "Just now";
@@ -33,13 +33,13 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
               Please log in to view your Cafe Gemini orders.
             </p>
             <div className="orders-empty-actions">
-              <ParticleLink
+              <BlurLink
                 to="/login"
                 className="btn-primary orders-cta-btn"
                 style={{ textDecoration: "none" }}
               >
                 Login to View Orders
-              </ParticleLink>
+              </BlurLink>
             </div>
           </div>
         </div>
@@ -78,13 +78,13 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
               You haven&apos;t ordered yet. Order now and enjoy Free Delivery ₹0!
             </p>
             <div className="orders-empty-actions">
-              <ParticleLink
+              <BlurLink
                 to="/"
                 className="btn-primary orders-cta-btn"
                 style={{ textDecoration: "none" }}
               >
                 Browse Menu
-              </ParticleLink>
+              </BlurLink>
             </div>
           </div>
         ) : (
