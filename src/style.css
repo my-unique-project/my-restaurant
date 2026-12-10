@@ -3069,3 +3069,176 @@ button:focus-visible {
     font-size: 0.72rem;
   }
 }
+
+/* =========================================
+   Desktop Nav + Universal Highlighted Dropdown
+   ========================================= */
+.desktop-nav {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* বড় ও ছোট—সব স্ক্রিনেই মেনু বাটন দেখাবে */
+.menu-toggle {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.header-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: var(--page-gutter);
+  width: min(278px, calc(100vw - 32px));
+  z-index: 120;
+  background: var(--surface-elevated);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, -10px, 0) scale(0.96);
+  transform-origin: top right;
+  pointer-events: none;
+  transition:
+    opacity 0.22s var(--ease-smooth),
+    transform 0.26s var(--ease-smooth),
+    visibility 0.26s;
+}
+
+.header-dropdown.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+/* সবার উপরে হাইলাইট করা Account কার্ড */
+.dropdown-account-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border-strong);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s var(--ease-spring);
+}
+
+.dropdown-account-card.is-logged-in {
+  background: var(--green-mint);
+  border-color: var(--green);
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.14);
+}
+
+@media (hover: hover) {
+  .dropdown-account-card:hover {
+    border-color: var(--green);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.dropdown-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--btn-add-grad);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dropdown-avatar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dropdown-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dropdown-account-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green);
+}
+
+.dropdown-account-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-account-sub {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.header-dropdown .nav-link {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+.header-dropdown .nav-link::after {
+  display: none;
+}
+
+/* বড় স্ক্রিনে Home/Gallery/Contact/About ড্রপডাউনে লুকানো থাকবে */
+.dropdown-mobile-links {
+  display: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ছোট স্ক্রিনে (<= 960px) হেডারে শুধু ক্যাফের নাম, লোকেশন ও মেনু বাটন থাকবে */
+@media (max-width: 960px) {
+  .desktop-nav {
+    display: none;
+  }
+
+  .dropdown-mobile-links {
+    display: flex;
+  }
+}
+
+
+
+
+/* Fix: ছোট স্ক্রিনে ড্রপডাউনের সব লিঙ্ক দৃশ্যমান করা */
+.header-dropdown .nav-link {
+  opacity: 1;
+  transform: none;
+}
+
+.header-dropdown {
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+}

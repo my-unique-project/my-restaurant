@@ -34,7 +34,6 @@ export default function Gallery() {
 
               <div className="gallery-caption">
                 <h2 className="gallery-food-name">{item.name}</h2>
-                <span className="gallery-food-price">₹{item.price}</span>
               </div>
             </article>
           ))}

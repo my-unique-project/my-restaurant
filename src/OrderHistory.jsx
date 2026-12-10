@@ -73,10 +73,7 @@ export default function OrderHistory({ user, orders, loading, error, onRefresh }
           </div>
         ) : orders.length === 0 ? (
           <div className="orders-empty-card reveal is-visible">
-            <h2 className="orders-empty-title">No Orders Yet</h2>
-            <p className="section-subtitle">
-              You haven&apos;t ordered yet. Order now and enjoy Free Delivery ₹0!
-            </p>
+            <h2 className="orders-empty-title">No order history</h2>
             <div className="orders-empty-actions">
               <BlurLink
                 to="/"

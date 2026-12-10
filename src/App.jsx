@@ -158,11 +158,10 @@ function AppShell() {
     const activeUser = overrideUser ?? userRef.current;
     const activeToken = overrideToken ?? tokenRef.current;
     if (!activeUser) return;
-    saveUserAccountCart(nextCart, activeToken, activeUser.id || activeUser._id);
+    saveUserAccountCart(nextCart, activeToken);
   };
 
   const handleAuthSuccess = async (userData, token) => {
-    const userId = userData?.id || userData?._id;
     userRef.current = userData;
     tokenRef.current = token || null;
     setUser(userData);
@@ -170,7 +169,7 @@ function AppShell() {
     setAuthNotice("");
 
     const accountCart =
-      (await fetchUserAccountCart(token, userId)) || normalizeCartItems(userData?.cart || []);
+      (await fetchUserAccountCart(token)) || normalizeCartItems(userData?.cart || []);
     const mergedCart = { ...accountCart };
 
     if (pendingItemId) {
@@ -273,7 +272,6 @@ function AppShell() {
         setMobileNavOpen(false);
       }
     };
-    const onResize = () => { if (window.innerWidth > 960) setMobileNavOpen(false); };
     const onKey = (e) => {
       if (e.key === "Escape") {
         setCartOpen(false);
@@ -282,11 +280,9 @@ function AppShell() {
       }
     };
     document.addEventListener("click", onDocClick);
-    window.addEventListener("resize", onResize);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("click", onDocClick);
-      window.removeEventListener("resize", onResize);
       document.removeEventListener("keydown", onKey);
     };
   }, [mobileNavOpen]);
@@ -405,7 +401,8 @@ function AppShell() {
     if (activeEntries.length === 0 || isPlacingOrder) return;
 
     const orderItems = activeEntries.map(({ item, qty }) => ({
-      id: item.id, name: item.name, price: item.price, qty,
+      id: item.id,
+      qty,
     }));
 
     setIsPlacingOrder(true);
@@ -419,19 +416,21 @@ function AppShell() {
         method: "POST",
         headers,
         credentials: "include",
-        body: JSON.stringify({ items: orderItems, totalPrice, userId: user?.id || user?._id }),
+        body: JSON.stringify({ items: orderItems }),
       });
-      if (!res.ok) throw new Error(`Status ${res.status}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Status ${res.status}`);
 
       if (data.order) setOrders((prev) => [data.order, ...prev]);
       else loadOrderHistory();
+
+      const finalTotal = data.order?.totalPrice ?? totalPrice;
 
       setCartOpen(false);
       setOrderModal({
         open: true,
         orderId: `Order ${data.orderId}`,
-        summary: `${totalQty} ${totalQty === 1 ? "item" : "items"} · Free Delivery ₹0 · Total ₹${totalPrice}. Your meal is being prepared.`,
+        summary: `${totalQty} ${totalQty === 1 ? "item" : "items"} · Free Delivery ₹0 · Total ₹${finalTotal}. Your meal is being prepared.`,
       });
       setCart({});
       persistCartToAccount({});
@@ -439,7 +438,7 @@ function AppShell() {
       setIsClearingCart(false);
     } catch (error) {
       console.error("Failed to place order:", error);
-      alert("Could not connect to the order server. Please try again shortly.");
+      alert(error.message || "Could not connect to the order server. Please try again shortly.");
     } finally {
       clearTimeout(slowTimer);
       setIsPlacingOrder(false);
@@ -470,23 +469,11 @@ function AppShell() {
             </BlurLink>
           </div>
 
-          <nav ref={navRef} className={`nav${mobileNavOpen ? " open" : ""}`} id="mainNav" aria-label="Main Navigation">
+          <nav className="desktop-nav" aria-label="Main Navigation">
             <BlurNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</BlurNavLink>
-            <BlurNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</BlurNavLink>
             <BlurNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</BlurNavLink>
-            <BlurNavLink to="/orders" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
-              <span>Order History</span>
-              {user && orders.length > 0 && <span className="nav-order-count">{orders.length}</span>}
-            </BlurNavLink>
             <BlurNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</BlurNavLink>
-            <BlurNavLink to="/settings" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Setting</BlurNavLink>
-            <BlurNavLink
-              to="/login"
-              className={navLinkClass}
-              onClick={() => { setAuthNotice(""); setMobileNavOpen(false); }}
-            >
-              <span>{user ? user.username : "Login"}</span>
-            </BlurNavLink>
+            <BlurNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</BlurNavLink>
           </nav>
 
           <div className="header-right">
@@ -535,12 +522,63 @@ function AppShell() {
               type="button"
               className={`menu-toggle${mobileNavOpen ? " open" : ""}`}
               id="menuToggle"
-              aria-label="Toggle navigation menu"
+              aria-label="Toggle menu"
               aria-expanded={mobileNavOpen}
               onClick={(e) => { e.stopPropagation(); setMobileNavOpen((p) => !p); }}
             >
               <span></span><span></span><span></span>
             </button>
+          </div>
+
+          <div
+            ref={navRef}
+            className={`header-dropdown${mobileNavOpen ? " open" : ""}`}
+            id="mainNav"
+            aria-label="Account and Menu Dropdown"
+          >
+            <BlurLink
+              to="/login"
+              className={`dropdown-account-card${user ? " is-logged-in" : ""}`}
+              onClick={() => { setAuthNotice(""); setMobileNavOpen(false); }}
+            >
+              <span className="dropdown-avatar" aria-hidden="true">
+                {user ? (
+                  user.username?.charAt(0).toUpperCase() || "U"
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4.5 20c1.4-3.6 4.4-5.2 7.5-5.2s6.1 1.6 7.5 5.2" />
+                  </svg>
+                )}
+              </span>
+              <span className="dropdown-account-meta">
+                <span className="dropdown-account-label">
+                  {user ? "My Account" : "Welcome"}
+                </span>
+                <span className="dropdown-account-name">
+                  {user ? user.username : "Login / Sign Up"}
+                </span>
+                <span className="dropdown-account-sub">
+                  {user ? user.email : "Sign in to save cart & orders"}
+                </span>
+              </span>
+            </BlurLink>
+
+            <div className="dropdown-section">
+              <BlurNavLink to="/settings" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
+                <span>Setting</span>
+              </BlurNavLink>
+              <BlurNavLink to="/orders" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>
+                <span>Order History</span>
+              </BlurNavLink>
+            </div>
+
+            <div className="dropdown-section dropdown-mobile-links">
+              <BlurNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</BlurNavLink>
+              <BlurNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</BlurNavLink>
+              <BlurNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</BlurNavLink>
+              <BlurNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</BlurNavLink>
+            </div>
           </div>
         </div>
       </header>

@@ -29,7 +29,9 @@ export const MENU_ITEMS = [
   },
 ];
 
-export const API_BASE_URL = "https://my-food-web-app-backend.onrender.com";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://my-food-web-app-backend.onrender.com";
 export const API_URL = `${API_BASE_URL}/api/orders`;
 export const ORDERS_API_URL = `${API_BASE_URL}/api/orders`;
 export const AUTH_REGISTER_URL = `${API_BASE_URL}/api/auth/register`;
@@ -89,10 +91,9 @@ export async function fetchAccountSession() {
   }
 }
 
-export async function fetchUserAccountCart(token, userId) {
+export async function fetchUserAccountCart(token) {
   try {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-    const res = await fetch(`${CART_API_URL}${query}`, {
+    const res = await fetch(CART_API_URL, {
       method: "GET",
       headers: buildAuthHeaders(token),
       credentials: "include",
@@ -105,14 +106,13 @@ export async function fetchUserAccountCart(token, userId) {
   }
 }
 
-export async function saveUserAccountCart(cartObj, token, userId) {
-  if (!token && !userId) return;
+export async function saveUserAccountCart(cartObj, token) {
   try {
     await fetch(CART_API_URL, {
       method: "PUT",
       headers: buildAuthHeaders(token),
       credentials: "include",
-      body: JSON.stringify({ userId, items: serializeCartObject(cartObj) }),
+      body: JSON.stringify({ items: serializeCartObject(cartObj) }),
     });
   } catch (err) {
     console.warn("Could not sync cart:", err);
