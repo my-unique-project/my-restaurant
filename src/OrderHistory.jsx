@@ -30,7 +30,7 @@ export default function OrderHistory({ user, orders, error, onRefresh }) {
             <span className="section-eyebrow">Your Account</span>
             <h1 className="section-title menu-title-green">Order History</h1>
             <p className="section-subtitle">
-              Please log in to view your Cafe Gemini orders.
+              Please log in to view your Food Plaza orders.
             </p>
             <div className="orders-empty-actions">
               <BlurLink

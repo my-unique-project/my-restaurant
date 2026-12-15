@@ -173,7 +173,7 @@ export default function Login({
           <div className="login-wrapper">
             <div className="login-card reveal">
               <CloseCrossButton onClick={handleCloseToHome} />
-              <div className="login-brand-badge">Cafe Gemini</div>
+              <div className="login-brand-badge">Food Plaza</div>
               <h1 className="auth-heading">Welcome, {user.username}!</h1>
               <p className="auth-subtext">
                 You are signed in as <strong>{user.email}</strong>.
@@ -215,7 +215,7 @@ export default function Login({
         <div className="login-wrapper">
           <div className="login-card reveal">
             <CloseCrossButton onClick={handleCloseToHome} />
-            <div className="login-brand-badge">Cafe Gemini</div>
+            <div className="login-brand-badge">Food Plaza</div>
 
             <div
               className="auth-tabs"

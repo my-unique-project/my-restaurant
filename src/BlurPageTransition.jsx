@@ -8,11 +8,12 @@ import {
 } from "react";
 import { useLocation, useMatch, useNavigate } from "react-router-dom";
 
-const BLUR_OUT_MS = 220;
-const BLUR_IN_MS = 320;
+const EXIT_MS = 160;
 
 const BlurTransitionContext = createContext({
   navigateWithBlur: () => {},
+  stagePhase: "visible",
+  pendingPath: null,
   transitionKey: 0,
   isExiting: false,
   isEntering: false,
@@ -26,52 +27,63 @@ export function BlurTransitionProvider({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [transitionKey, setTransitionKey] = useState(0);
-  const [isExiting, setIsExiting] = useState(false);
-  const [isEntering, setIsEntering] = useState(false);
+  const [stagePhase, setStagePhase] = useState("visible"); // "visible" | "exiting" | "entering"
+  const [pendingPath, setPendingPath] = useState(null);
 
   const exitTimerRef = useRef(null);
-  const enterTimerRef = useRef(null);
+  const raf1Ref = useRef(null);
+  const raf2Ref = useRef(null);
   const isProgrammaticNavRef = useRef(false);
   const prevPathRef = useRef(location.pathname);
 
   const clearTimers = useCallback(() => {
     clearTimeout(exitTimerRef.current);
-    clearTimeout(enterTimerRef.current);
+    cancelAnimationFrame(raf1Ref.current);
+    cancelAnimationFrame(raf2Ref.current);
+  }, []);
+
+  const revealSmoothly = useCallback(() => {
+    raf1Ref.current = requestAnimationFrame(() => {
+      raf2Ref.current = requestAnimationFrame(() => {
+        setStagePhase("visible");
+        setPendingPath(null);
+      });
+    });
   }, []);
 
   const navigateWithBlur = useCallback(
     (to) => {
       if (to === location.pathname) {
         clearTimers();
-        setIsExiting(false);
-        setIsEntering(false);
+        setPendingPath(null);
+        setStagePhase("visible");
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
 
+      if (to === pendingPath) return;
+
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        clearTimers();
+        setPendingPath(null);
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
         navigate(to);
         return;
       }
 
       clearTimers();
-      setIsEntering(false);
-      setIsExiting(true);
+      setPendingPath(to);
+      setStagePhase("exiting");
 
       exitTimerRef.current = setTimeout(() => {
         isProgrammaticNavRef.current = true;
-        setIsExiting(false);
-        setIsEntering(true);
-        setTransitionKey((prev) => prev + 1);
+        setStagePhase("entering");
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
         navigate(to);
-
-        enterTimerRef.current = setTimeout(() => {
-          setIsEntering(false);
-        }, BLUR_IN_MS);
-      }, BLUR_OUT_MS);
+        revealSmoothly();
+      }, EXIT_MS);
     },
-    [clearTimers, location.pathname, navigate]
+    [clearTimers, location.pathname, navigate, pendingPath, revealSmoothly]
   );
 
   useEffect(() => {
@@ -83,17 +95,18 @@ export function BlurTransitionProvider({ children }) {
       return;
     }
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
     clearTimers();
-    setIsExiting(false);
-    setIsEntering(true);
-    setTransitionKey((prev) => prev + 1);
+    setPendingPath(null);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
-    enterTimerRef.current = setTimeout(() => {
-      setIsEntering(false);
-    }, BLUR_IN_MS);
-  }, [clearTimers, location.pathname]);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setStagePhase("visible");
+      return;
+    }
+
+    setStagePhase("entering");
+    revealSmoothly();
+  }, [clearTimers, location.pathname, revealSmoothly]);
 
   useEffect(() => {
     return () => clearTimers();
@@ -101,14 +114,21 @@ export function BlurTransitionProvider({ children }) {
 
   return (
     <BlurTransitionContext.Provider
-      value={{ navigateWithBlur, transitionKey, isExiting, isEntering }}
+      value={{
+        navigateWithBlur,
+        stagePhase,
+        pendingPath,
+        transitionKey: 0,
+        isExiting: stagePhase === "exiting",
+        isEntering: stagePhase === "entering",
+      }}
     >
       {children}
     </BlurTransitionContext.Provider>
   );
 }
 
-export function BlurLink({ to, onClick, children, ...rest }) {
+export function BlurLink({ to, onClick, linkRef, children, ...rest }) {
   const { navigateWithBlur } = useBlurTransition();
 
   const handleClick = (e) => {
@@ -128,7 +148,7 @@ export function BlurLink({ to, onClick, children, ...rest }) {
   };
 
   return (
-    <a href={`#${to}`} onClick={handleClick} {...rest}>
+    <a ref={linkRef} href={`#${to}`} onClick={handleClick} {...rest}>
       {children}
     </a>
   );
@@ -139,6 +159,7 @@ export function BlurNavLink({
   end = false,
   className,
   onClick,
+  linkRef,
   children,
   ...rest
 }) {
@@ -150,6 +171,7 @@ export function BlurNavLink({
   return (
     <BlurLink
       to={to}
+      linkRef={linkRef}
       className={resolvedClass}
       aria-current={isActive ? "page" : undefined}
       onClick={onClick}

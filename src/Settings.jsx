@@ -14,7 +14,7 @@ export default function Settings({
           <span className="section-eyebrow">Preferences</span>
           <h1 className="section-title menu-title-green">Setting</h1>
           <p className="section-subtitle">
-            Customize your Cafe Gemini theme and location preferences.
+            Customize your Food Plaza theme and location preferences.
           </p>
         </div>
 

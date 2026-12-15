@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { MENU_ITEMS, FALLBACK_IMG } from "./script";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MENU_CATEGORIES, MENU_ITEMS, FALLBACK_IMG } from "./script";
 
 function CardAction({ id, qty, onAdd, onInc, onDec }) {
   const prevQtyRef = useRef(qty);
@@ -71,11 +71,65 @@ function SketchedLeaf({ className }) {
 }
 
 export default function Home({ cart, onAddItem, onUpdateQty }) {
+  const [activeCategory, setActiveCategory] = useState("All");
+  const sliderRef = useRef(null);
+
+  const categoryCounts = useMemo(() => {
+    const counts = { All: MENU_ITEMS.length };
+    MENU_ITEMS.forEach((item) => {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    });
+    return counts;
+  }, []);
+
+  const filteredItems = useMemo(() => {
+    if (activeCategory === "All") return MENU_ITEMS;
+    return MENU_ITEMS.filter((item) => item.category === activeCategory);
+  }, [activeCategory]);
+
+  useEffect(() => {
+    const cards = document.querySelectorAll("#menuGrid .reveal");
+    if (!("IntersectionObserver" in window)) {
+      cards.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -8px 0px" }
+    );
+    cards.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [activeCategory]);
+
+  const handleSelectCategory = (category, e) => {
+    setActiveCategory(category);
+    e.currentTarget?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  };
+
+  const slideCategories = (direction) => {
+    if (!sliderRef.current) return;
+    sliderRef.current.scrollBy({
+      left: direction * 260,
+      behavior: "smooth",
+    });
+  };
+
   return (
     <section className="section menu-section">
       <div className="container">
         <div className="page-head reveal">
-          <div className="announcement-pill" aria-label="On Time Delivery. Welcome to Cafe Gemini.">
+          <div className="announcement-pill" aria-label="On Time Delivery. Welcome to Food Plaza.">
             <div className="announcement-delivery">
               <svg
                 className="announcement-clock-icon"
@@ -98,12 +152,12 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
             <div className="marquee-viewport">
               <div className="marquee-track">
                 <div className="marquee-group">
-                  <span className="marquee-item">🌿 Welcome to Cafe Gemini 🌿 Order Your Favourite Food</span>
-                  <span className="marquee-item" aria-hidden="true">🌿 Welcome to Cafe Gemini 🌿 Order Your Favourite Food</span>
+                  <span className="marquee-item">🌿 Welcome to Food Plaza 🌿 Order Your Favourite Food</span>
+                  <span className="marquee-item" aria-hidden="true">🌿 Welcome to Food Plaza 🌿 Order Your Favourite Food</span>
                 </div>
                 <div className="marquee-group" aria-hidden="true">
-                  <span className="marquee-item">🌿 Welcome to Cafe Gemini 🌿 Order Your Favourite Food</span>
-                  <span className="marquee-item">🌿 Welcome to Cafe Gemini 🌿 Order Your Favourite Food</span>
+                  <span className="marquee-item">🌿 Welcome to Food Plaza 🌿 Order Your Favourite Food</span>
+                  <span className="marquee-item">🌿 Welcome to Food Plaza 🌿 Order Your Favourite Food</span>
                 </div>
               </div>
             </div>
@@ -115,11 +169,60 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
           </p>
         </div>
 
+        {/* Sliding Category Section */}
+        <div className="category-slider-section reveal" aria-label="Food Categories">
+          <button
+            type="button"
+            className="category-slide-arrow"
+            aria-label="Slide categories left"
+            onClick={() => slideCategories(-1)}
+          >
+            ‹
+          </button>
+
+          <div
+            ref={sliderRef}
+            className="category-slider-track"
+            role="tablist"
+            aria-label="Menu categories"
+          >
+            {MENU_CATEGORIES.map((category) => {
+              const isActive = activeCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`category-pill${isActive ? " active" : ""}`}
+                  onClick={(e) => handleSelectCategory(category, e)}
+                >
+                  <span>{category}</span>
+                  <span className="category-pill-count">{categoryCounts[category] || 0}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="category-slide-arrow"
+            aria-label="Slide categories right"
+            onClick={() => slideCategories(1)}
+          >
+            ›
+          </button>
+        </div>
+
         <div className="menu-grid" id="menuGrid" aria-label="Food Menu">
-          {MENU_ITEMS.map((item, index) => {
+          {filteredItems.map((item, index) => {
             const qty = cart[item.id] || 0;
             return (
-              <article key={item.id} className="food-card reveal" style={{ "--delay": `${index * 60}ms` }}>
+              <article
+                key={item.id}
+                className="food-card reveal"
+                style={{ "--delay": `${Math.min(index, 8) * 45}ms` }}
+              >
                 <div className="food-media-wrap">
                   <img
                     src={item.image}
@@ -139,6 +242,7 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
                   <SketchedLeaf className="card-leaf-decor card-leaf-decor--bottom" />
 
                   <div className="food-info">
+                    <span className="food-category-tag">{item.category}</span>
                     <h2 className="food-name">{item.name}</h2>
                     <div className="food-price">₹{item.price}</div>
                     <p className="food-ingredients">{item.ingredients}</p>

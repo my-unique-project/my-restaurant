@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Home from "./Home";
 import About from "./About";
@@ -7,6 +7,7 @@ import Contact from "./Contact";
 import Login from "./Login";
 import OrderHistory from "./OrderHistory";
 import Settings from "./Settings";
+import logoImg from "./logo.png";
 import {
   BlurTransitionProvider,
   BlurLink,
@@ -26,9 +27,25 @@ import {
   spawnCartFireSparks,
 } from "./script";
 
+const DESKTOP_NAV_ITEMS = [
+  { to: "/", label: "Home", end: true },
+  { to: "/gallery", label: "Gallery", end: false },
+  { to: "/contact", label: "Contact Us", end: false },
+  { to: "/about", label: "About Us", end: false },
+];
+
+function getDesktopActiveRoute(pathname) {
+  if (pathname === "/") return "/";
+  if (pathname.startsWith("/gallery")) return "/gallery";
+  if (pathname.startsWith("/contact")) return "/contact";
+  if (pathname.startsWith("/about")) return "/about";
+  return null;
+}
+
 function getInitialTheme() {
   try {
     const saved =
+      localStorage.getItem("food-plaza-theme") ||
       localStorage.getItem("cafe-gemini-theme") ||
       localStorage.getItem("cafe-koushik-theme");
     if (saved === "dark" || saved === "light") return saved;
@@ -39,7 +56,7 @@ function getInitialTheme() {
 
 function AppShell() {
   const location = useLocation();
-  const { navigateWithBlur, transitionKey, isExiting, isEntering } = useBlurTransition();
+  const { navigateWithBlur, stagePhase, pendingPath } = useBlurTransition();
 
   const [theme, setTheme] = useState(getInitialTheme);
   const [userLocation, setUserLocation] = useState("");
@@ -63,6 +80,18 @@ function AppShell() {
   const [orderBtnLabel, setOrderBtnLabel] = useState("Placing Order...");
   const [orderModal, setOrderModal] = useState({ open: false, orderId: "", summary: "" });
 
+  const desktopNavRef = useRef(null);
+  const desktopLinkRefs = useRef({});
+  const navPillReadyRef = useRef(false);
+  const [navPill, setNavPill] = useState({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+    animate: false,
+  });
+
   const navRef = useRef(null);
   const menuToggleRef = useRef(null);
   const headerCartBtnRef = useRef(null);
@@ -75,9 +104,54 @@ function AppShell() {
   const userRef = useRef(null);
   const tokenRef = useRef(null);
 
+  const activeDesktopRoute = getDesktopActiveRoute(pendingPath || location.pathname);
+
+  const updateNavPill = useCallback(
+    (shouldAnimate) => {
+      const navEl = desktopNavRef.current;
+      const activeEl = activeDesktopRoute
+        ? desktopLinkRefs.current[activeDesktopRoute]
+        : null;
+
+      if (!navEl || !activeEl || navEl.offsetParent === null) {
+        navPillReadyRef.current = false;
+        setNavPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+
+      setNavPill({
+        left: activeEl.offsetLeft,
+        top: activeEl.offsetTop,
+        width: activeEl.offsetWidth,
+        height: activeEl.offsetHeight,
+        visible: true,
+        animate: shouldAnimate && navPillReadyRef.current,
+      });
+      navPillReadyRef.current = true;
+    },
+    [activeDesktopRoute]
+  );
+
+  useLayoutEffect(() => {
+    updateNavPill(true);
+  }, [updateNavPill]);
+
+  useEffect(() => {
+    const handleResize = () => updateNavPill(false);
+    window.addEventListener("resize", handleResize);
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) updateNavPill(false);
+    });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [updateNavPill]);
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem("cafe-gemini-theme", theme); } catch {}
+    try { localStorage.setItem("food-plaza-theme", theme); } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "dark" ? "#0d1a14" : "#15803d");
   }, [theme]);
@@ -139,6 +213,10 @@ function AppShell() {
       setOrdersLoading(false);
     }
   }, []);
+
+  const refreshOrderHistory = useCallback(() => {
+    loadOrderHistory();
+  }, [loadOrderHistory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,15 +289,15 @@ function AppShell() {
 
   useEffect(() => {
     const titles = {
-      "/": "Cafe Gemini — Home",
-      "/about": "Cafe Gemini — About Us",
-      "/gallery": "Cafe Gemini — Gallery",
-      "/orders": "Cafe Gemini — Order History",
-      "/contact": "Cafe Gemini — Contact Us",
-      "/settings": "Cafe Gemini — Setting",
-      "/login": "Cafe Gemini — Login",
+      "/": "Food Plaza — Home",
+      "/about": "Food Plaza — About Us",
+      "/gallery": "Food Plaza — Gallery",
+      "/orders": "Food Plaza — Order History",
+      "/contact": "Food Plaza — Contact Us",
+      "/settings": "Food Plaza — Setting",
+      "/login": "Food Plaza — Login",
     };
-    document.title = titles[location.pathname] || "Cafe Gemini";
+    document.title = titles[location.pathname] || "Food Plaza";
   }, [location.pathname]);
 
   useEffect(() => {
@@ -239,7 +317,6 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
     const revealEls = document.querySelectorAll(".reveal");
     if (!("IntersectionObserver" in window)) {
       revealEls.forEach((el) => el.classList.add("is-visible"));
@@ -254,11 +331,11 @@ function AppShell() {
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -12px 0px" }
+      { threshold: 0.05, rootMargin: "0px 0px -8px 0px" }
     );
     revealEls.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [location.pathname, transitionKey]);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -447,33 +524,58 @@ function AppShell() {
 
   const navLinkClass = ({ isActive }) => (isActive ? "nav-link active" : "nav-link");
 
+  const stageClass =
+    stagePhase === "exiting"
+      ? " is-stage-exiting"
+      : stagePhase === "entering"
+      ? " is-stage-entering"
+      : " is-stage-visible";
+
   return (
     <>
       <header className={`site-header${headerScrolled ? " scrolled" : ""}`} id="siteHeader">
         <div className="container header-inner">
           <div className="header-left">
-            <BlurLink to="/" className="brand" onClick={() => setMobileNavOpen(false)}>
-              <span className="brand-logo-wrap" aria-hidden="true">
-                <svg className="brand-cup-icon" viewBox="0 0 28 28" fill="none">
-                  <path d="M9.5 6.8C9.5 5.4 10.6 4.7 10.6 3.5" stroke="#16a34a" strokeWidth="1.8" strokeLinecap="round" />
-                  <path d="M13.5 6.2C13.5 4.8 14.6 4.1 14.6 2.9" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" />
-                  <path d="M5.5 10.5H19.5V16.2C19.5 19.8 16.6 22.5 12.5 22.5C8.4 22.5 5.5 19.8 5.5 16.2V10.5Z" fill="#15803d" />
-                  <path d="M19.5 12H21.2C22.7 12 23.8 13.1 23.8 14.6C23.8 16.1 22.7 17.2 21.2 17.2H19.5" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M4.5 24.5H20.5" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M10.2 15.6C11.4 13.8 13.8 13.6 15.2 14.4C14.8 16.3 13 17.8 10.2 15.6Z" fill="#bbf7d0" />
-                </svg>
-                <span className="brand-dot"></span>
-              </span>
-              <span className="brand-text">Cafe Gemini</span>
-              <span className="brand-leaf" aria-hidden="true">🌿</span>
+            <BlurLink
+              to="/"
+              className="brand brand-logo-only"
+              aria-label="Food Plaza Home"
+              onClick={() => setMobileNavOpen(false)}
+            >
+              <img
+                src={logoImg}
+                alt="Food Plaza"
+                className="brand-logo-img"
+              />
             </BlurLink>
           </div>
 
-          <nav className="desktop-nav" aria-label="Main Navigation">
-            <BlurNavLink to="/" end className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Home</BlurNavLink>
-            <BlurNavLink to="/gallery" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Gallery</BlurNavLink>
-            <BlurNavLink to="/contact" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>Contact Us</BlurNavLink>
-            <BlurNavLink to="/about" className={navLinkClass} onClick={() => setMobileNavOpen(false)}>About Us</BlurNavLink>
+          <nav ref={desktopNavRef} className="desktop-nav" aria-label="Main Navigation">
+            <span
+              className={`nav-sliding-pill${navPill.visible ? " is-visible" : ""}${
+                navPill.animate ? " is-animated" : ""
+              }`}
+              style={{
+                width: `${navPill.width}px`,
+                height: `${navPill.height}px`,
+                transform: `translate3d(${navPill.left}px, ${navPill.top}px, 0)`,
+              }}
+              aria-hidden="true"
+            />
+            {DESKTOP_NAV_ITEMS.map(({ to, label, end }) => (
+              <BlurNavLink
+                key={to}
+                to={to}
+                end={end}
+                linkRef={(el) => {
+                  desktopLinkRefs.current[to] = el;
+                }}
+                className={activeDesktopRoute === to ? "nav-link active" : "nav-link"}
+                onClick={() => setMobileNavOpen(false)}
+              >
+                {label}
+              </BlurNavLink>
+            ))}
           </nav>
 
           <div className="header-right">
@@ -583,12 +685,7 @@ function AppShell() {
         </div>
       </header>
 
-      <main
-        key={transitionKey}
-        className={`page-transition-stage${
-          isExiting ? " is-blurring-out" : isEntering ? " is-blurring-in" : ""
-        }`}
-      >
+      <main className={`page-transition-stage${stageClass}`}>
         <Routes>
           <Route path="/" element={<Home cart={cart} onAddItem={addItemToCart} onUpdateQty={updateItemQty} />} />
           <Route path="/about" element={<About />} />
@@ -601,7 +698,7 @@ function AppShell() {
                 orders={orders}
                 loading={ordersLoading}
                 error={ordersError}
-                onRefresh={() => loadOrderHistory()}
+                onRefresh={refreshOrderHistory}
               />
             }
           />
@@ -636,14 +733,14 @@ function AppShell() {
 
       <footer className={`site-footer${hasCartItems ? " has-mobile-cart" : ""}`}>
         <div className="container footer-inner">
-          <div className="footer-brand">Cafe Gemini 🌿</div>
+          <div className="footer-brand">Food Plaza 🌿</div>
           <div className="footer-links">
             <BlurLink to="/">Home</BlurLink>
             <BlurLink to="/about">About Us</BlurLink>
             <BlurLink to="/contact">Contact Us</BlurLink>
           </div>
           <div className="footer-meta">
-            <p className="footer-copy">&copy; 2026 Cafe Gemini. All rights reserved.</p>
+            <p className="footer-copy">&copy; 2026 Food Plaza. All rights reserved.</p>
             <p className="footer-credit">Developed by Koushik Ghosh</p>
           </div>
         </div>

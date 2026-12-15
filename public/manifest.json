@@ -1,15 +1,26 @@
 {
-  "name": "Cafe Gemini",
-  "short_name": "Cafe Gemini",
+  "name": "Food Plaza",
+  "short_name": "Food Plaza",
   "description": "Freshly prepared dishes crafted to order with honest ingredients.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#fbf9f4",
+  "background_color": "#4f6549",
   "theme_color": "#15803d",
   "categories": ["food", "shopping"],
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

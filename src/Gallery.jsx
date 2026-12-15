@@ -1,6 +1,16 @@
+import { useMemo } from "react";
 import { MENU_ITEMS, FALLBACK_IMG } from "./script";
 
 export default function Gallery() {
+  const uniqueGalleryItems = useMemo(() => {
+    const seenImages = new Set();
+    return MENU_ITEMS.filter((item) => {
+      if (!item.image || seenImages.has(item.image)) return false;
+      seenImages.add(item.image);
+      return true;
+    });
+  }, []);
+
   return (
     <section className="section">
       <div className="container">
@@ -8,16 +18,16 @@ export default function Gallery() {
           <span className="section-eyebrow">Visual Taste</span>
           <h1 className="section-title menu-title-green">Gallery</h1>
           <p className="section-subtitle">
-            A closer look at our favorite plates straight from the Cafe Gemini kitchen.
+            A closer look at our favorite plates straight from the Food Plaza kitchen.
           </p>
         </div>
 
         <div className="gallery-grid" id="galleryGrid">
-          {MENU_ITEMS.map((item, i) => (
+          {uniqueGalleryItems.map((item, i) => (
             <article
               key={item.id}
               className="gallery-tile reveal"
-              style={{ "--delay": `${i * 55}ms` }}
+              style={{ "--delay": `${Math.min(i, 8) * 45}ms` }}
             >
               <div className="gallery-media-wrap">
                 <img
