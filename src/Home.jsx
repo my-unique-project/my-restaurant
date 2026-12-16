@@ -26,13 +26,23 @@ function CardAction({ id, qty, onAdd, onInc, onDec }) {
         className={`card-qty-stepper${enterAnim === "stepper-enter" ? " stepper-enter" : ""}`}
         data-stepper-id={id}
       >
-        <button type="button" className="card-qty-btn" onClick={() => onDec(id)} aria-label="Decrease quantity">
+        <button
+          type="button"
+          className="card-qty-btn"
+          onClick={() => onDec(id)}
+          aria-label="Decrease quantity"
+        >
           −
         </button>
         <span className="card-qty-num" ref={numRef}>
           {qty}
         </span>
-        <button type="button" className="card-qty-btn" onClick={() => onInc(id)} aria-label="Increase quantity">
+        <button
+          type="button"
+          className="card-qty-btn"
+          onClick={() => onInc(id)}
+          aria-label="Increase quantity"
+        >
           +
         </button>
       </div>
@@ -47,6 +57,24 @@ function CardAction({ id, qty, onAdd, onInc, onDec }) {
     >
       Add
     </button>
+  );
+}
+
+function PriceTagIcon() {
+  return (
+    <svg
+      className="price-tag-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
 
@@ -223,6 +251,7 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
                 className="food-card reveal"
                 style={{ "--delay": `${Math.min(index, 8) * 45}ms` }}
               >
+                {/* ছবির কন্টেইনার এবং নিচে ডানদিকে Add বাটন */}
                 <div className="food-media-wrap">
                   <img
                     src={item.image}
@@ -234,19 +263,6 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
                       e.currentTarget.src = FALLBACK_IMG;
                     }}
                   />
-                </div>
-
-                <div className="food-white-panel">
-                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--top" />
-                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--mid" />
-                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--bottom" />
-
-                  <div className="food-info">
-                    <span className="food-category-tag">{item.category}</span>
-                    <h2 className="food-name">{item.name}</h2>
-                    <div className="food-price">₹{item.price}</div>
-                    <p className="food-ingredients">{item.ingredients}</p>
-                  </div>
 
                   <div className="card-action" data-card-action={item.id}>
                     <CardAction
@@ -256,6 +272,26 @@ export default function Home({ cart, onAddItem, onUpdateQty }) {
                       onInc={(id) => onUpdateQty(id, 1, true)}
                       onDec={(id) => onUpdateQty(id, -1)}
                     />
+                  </div>
+                </div>
+
+                {/* বাম পাশের সাদা অংশ এবং নিচে বড় Price Tag */}
+                <div className="food-white-panel">
+                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--top" />
+                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--mid" />
+                  <SketchedLeaf className="card-leaf-decor card-leaf-decor--bottom" />
+
+                  <div className="food-info">
+                    <span className="food-category-tag">{item.category}</span>
+                    <h2 className="food-name">{item.name}</h2>
+                    <p className="food-ingredients">{item.ingredients}</p>
+                  </div>
+
+                  <div className="food-price-wrap">
+                    <span className="food-price-tag" aria-label={`Price ₹${item.price}`}>
+                      <span>₹{item.price}</span>
+                      <PriceTagIcon />
+                    </span>
                   </div>
 
                   <svg className="food-tear-edge" viewBox="0 0 48 300" preserveAspectRatio="none" aria-hidden="true">
