@@ -732,6 +732,27 @@ function AppShell() {
       </main>
 
       <footer className={`site-footer${hasCartItems ? " has-mobile-cart" : ""}`}>
+        <div className="footer-waves" aria-hidden="true">
+          <svg
+            className="footer-wave-svg"
+            viewBox="0 0 1440 220"
+            preserveAspectRatio="none"
+          >
+            <path
+              className="footer-wave footer-wave--1"
+              d="M0,110 C180,45 360,55 540,105 C720,155 900,35 1100,65 C1260,90 1360,70 1440,95 L1440,220 L0,220 Z"
+            />
+            <path
+              className="footer-wave footer-wave--2"
+              d="M0,148 C170,85 330,75 500,130 C680,185 860,95 1050,125 C1220,152 1340,75 1440,115 L1440,220 L0,220 Z"
+            />
+            <path
+              className="footer-wave footer-wave--3"
+              d="M0,175 C210,110 420,170 650,140 C880,110 1080,180 1280,145 C1360,130 1410,138 1440,152 L1440,220 L0,220 Z"
+            />
+          </svg>
+        </div>
+
         <div className="container footer-inner">
           <div className="footer-brand">Food Plaza 🌿</div>
           <div className="footer-links">

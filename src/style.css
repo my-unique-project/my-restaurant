@@ -3001,21 +3001,58 @@ button:focus-visible {
 }
 
 /* =========================================================
-   Footer
+   Footer (Green & White Wavy Design)
    ========================================================= */
 .site-footer {
-  background: linear-gradient(135deg, #15803d, #14532d);
-  color: #ffffff;
-  padding: 28px 0;
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--text-heading);
+  border-top: 1px solid var(--border);
+  padding: 52px 0 32px;
   margin-top: auto;
+  --wave-1: rgba(187, 247, 208, 0.5);
+  --wave-2: rgba(134, 239, 172, 0.42);
+  --wave-3: rgba(34, 197, 94, 0.24);
 }
 
 :root[data-theme="dark"] .site-footer {
-  background: linear-gradient(135deg, #0f291c, #091911);
+  background: #091911;
+  color: #ffffff;
   border-top: 1px solid var(--border);
+  --wave-1: rgba(34, 197, 94, 0.12);
+  --wave-2: rgba(22, 163, 74, 0.18);
+  --wave-3: rgba(21, 128, 61, 0.28);
+}
+
+.footer-waves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.footer-wave-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.footer-wave--1 {
+  fill: var(--wave-1);
+}
+
+.footer-wave--2 {
+  fill: var(--wave-2);
+}
+
+.footer-wave--3 {
+  fill: var(--wave-3);
 }
 
 .footer-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3027,6 +3064,11 @@ button:focus-visible {
   font-size: 1.9rem;
   font-weight: 700;
   line-height: 1.1;
+  color: #14532d;
+}
+
+:root[data-theme="dark"] .footer-brand {
+  color: #ffffff;
 }
 
 .footer-links {
@@ -3036,7 +3078,7 @@ button:focus-visible {
 }
 
 .footer-links a {
-  color: rgba(255, 255, 255, 0.9);
+  color: #14532d;
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 600;
@@ -3044,8 +3086,16 @@ button:focus-visible {
 }
 
 .footer-links a:hover {
-  color: #bbf7d0;
+  color: #16a34a;
   text-decoration: underline;
+}
+
+:root[data-theme="dark"] .footer-links a {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme="dark"] .footer-links a:hover {
+  color: #bbf7d0;
 }
 
 .footer-meta {
@@ -3058,12 +3108,20 @@ button:focus-visible {
 .footer-copy {
   font-size: 0.84rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: #112a1c;
 }
 
 .footer-credit {
   font-size: 0.84rem;
   font-weight: 700;
+  color: #15803d;
+}
+
+:root[data-theme="dark"] .footer-copy {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme="dark"] .footer-credit {
   color: #bbf7d0;
 }
 
